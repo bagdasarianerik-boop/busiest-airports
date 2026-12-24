@@ -73,7 +73,7 @@
       <h1>Busiest airports</h1>
       <p class="sub">North America · ranked by aircraft nearby</p>
     </div>
-    <div class="clock" id="clock">--:--:-- PST</div>
+    <div class="clock" id="clock">24 Dec 2026  15:10 PST</div>
   </header>
   <div class="meta">
     <span>Typical day <strong>FlightsFrom schedule</strong></span>
@@ -81,7 +81,7 @@
   </div>
   <section class="board desktop" id="board"></section>
   <section class="cards" id="cards"></section>
-  <p class="note">Nearby is aircraft within about 25 nm. This copy was taken 24 Dec 2026 15:10 PST. The live board refreshes about every 10 minutes. Click a row to flip it.</p>
+  <p class="note">Nearby is aircraft within about 25 nm. The time is when this snapshot was taken. Click a row to flip it.</p>
 </main>
 <script>
 const AIRPORTS = [
@@ -182,13 +182,6 @@ document.getElementById("cards").addEventListener("click", (e) => {
   const card = e.target.closest(".card");
   if (card) flip(card);
 });
-function tick() {
-  const d = new Date(Date.now() - 8 * 60 * 60 * 1000);
-  const p = (n) => String(n).padStart(2, "0");
-  document.getElementById("clock").textContent = p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) + " PST";
-}
-tick();
-setInterval(tick, 1000);
 render();
 </script>
 </body>
