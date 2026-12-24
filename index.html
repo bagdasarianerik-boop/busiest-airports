@@ -183,13 +183,9 @@ document.getElementById("cards").addEventListener("click", (e) => {
   if (card) flip(card);
 });
 function tick() {
-  document.getElementById("clock").textContent = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "America/Vancouver",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).format(new Date()) + " PST";
+  const d = new Date(Date.now() - 8 * 60 * 60 * 1000);
+  const p = (n) => String(n).padStart(2, "0");
+  document.getElementById("clock").textContent = p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) + " PST";
 }
 tick();
 setInterval(tick, 1000);
