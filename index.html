@@ -79,25 +79,25 @@
   </div>
   <section class="board desktop" id="board"></section>
   <section class="cards" id="cards"></section>
-  <p class="note">Nearby is aircraft within about 25 nm at the 04:52 UTC ADS-B snapshot, not flights leaving this hour. Wind is the latest METAR. Runway pairs are the flow that wind supports, not a tower-issued configuration. Daily is a typical scheduled total. Hover a row to highlight it. Click to flip it.</p>
+  <p class="note">Nearby is aircraft within about 25 nm at the 04:52 UTC ADS-B snapshot. Runways and wind are from live D-ATIS (ATIS Relay / FAA SWIM). Hover a row to highlight it. Click to flip it.</p>
 </main>
 <script>
 const AIRPORTS = [
-  { rank:"01", name:"John F. Kennedy", code:"JFK", city:"New York", daily:"~871", density:"72", status:"peak", wind:"130° 21 kt  G28", obs:"03:51Z", arrive:"13L", depart:"13R" },
-  { rank:"02", name:"Newark Liberty", code:"EWR", city:"Newark", daily:"~832", density:"65", status:"peak", wind:"140° 11 kt  G27", obs:"03:51Z", arrive:"11", depart:"11" },
-  { rank:"03", name:"Dallas/Fort Worth", code:"DFW", city:"Dallas", daily:"~1,642", density:"59", status:"busy", wind:"340° 11 kt", obs:"03:53Z", arrive:"35 / 36", depart:"35 / 36" },
-  { rank:"04", name:"Los Angeles Intl", code:"LAX", city:"Los Angeles", daily:"~1,189", density:"56", status:"busy", wind:"Variable 4 kt", obs:"03:53Z", arrive:"24R / 25L", depart:"24L / 25R" },
-  { rank:"05", name:"O'Hare International", code:"ORD", city:"Chicago", daily:"~1,901", density:"47", status:"busy", wind:"240° 22 kt  G36", obs:"04:41Z", arrive:"27L / 28C", depart:"28R / 22L" },
-  { rank:"06", name:"Denver International", code:"DEN", city:"Denver", daily:"~1,701", density:"26", status:"normal", wind:"270° 5 kt", obs:"03:53Z", arrive:"Not fixed", depart:"Not fixed" },
-  { rank:"07", name:"Hartsfield-Jackson", code:"ATL", city:"Atlanta", daily:"~1,470", density:"26", status:"normal", wind:"180° 9 kt", obs:"03:52Z", arrive:"26R / 27L", depart:"26L / 27R" },
-  { rank:"08", name:"Miami International", code:"MIA", city:"Miami", daily:"~1,021", density:"18", status:"normal", wind:"150° 7 kt  G15", obs:"04:45Z", arrive:"9 / 12", depart:"8R / 9" },
-  { rank:"09", name:"Charlotte Douglas", code:"CLT", city:"Charlotte", daily:"~1,118", density:"13", status:"normal", wind:"180° 7 kt", obs:"04:14Z", arrive:"18C / 18R", depart:"18L" }
+  { rank:"01", name:"John F. Kennedy", code:"JFK", city:"New York", daily:"~871", density:"72", status:"peak", wind:"140° 20 kt  G35", obs:"04:51Z", arrive:"22L / 22R", depart:"22R", info:"K" },
+  { rank:"02", name:"Newark Liberty", code:"EWR", city:"Newark", daily:"~832", density:"65", status:"peak", wind:"020° 5 kt", obs:"07:51Z", arrive:"22R", depart:"22R", info:"O" },
+  { rank:"03", name:"Dallas/Fort Worth", code:"DFW", city:"Dallas", daily:"~1,642", density:"59", status:"busy", wind:"350° 10 kt", obs:"04:53Z", arrive:"35C / 36L", depart:"36L / 35L", info:"A/B" },
+  { rank:"04", name:"Los Angeles Intl", code:"LAX", city:"Los Angeles", daily:"~1,189", density:"56", status:"busy", wind:"360° 6 kt", obs:"04:53Z", arrive:"24R / 25L", depart:"24 / 25", info:"R" },
+  { rank:"05", name:"O'Hare International", code:"ORD", city:"Chicago", daily:"~1,901", density:"47", status:"busy", wind:"250° 18 kt  G38", obs:"04:51Z", arrive:"28C", depart:"22L / 28R", info:"A" },
+  { rank:"06", name:"Denver International", code:"DEN", city:"Denver", daily:"~1,701", density:"26", status:"normal", wind:"360° 12 kt", obs:"06:53Z", arrive:"34R / 35L / 35R", depart:"34L", info:"N/A" },
+  { rank:"07", name:"Hartsfield-Jackson", code:"ATL", city:"Atlanta", daily:"~1,470", density:"26", status:"normal", wind:"130° 10 kt", obs:"11:52Z", arrive:"8L / 9R / 10", depart:"8R / 9L", info:"I/W" },
+  { rank:"08", name:"Miami International", code:"MIA", city:"Miami", daily:"~1,021", density:"18", status:"normal", wind:"140° 8 kt", obs:"04:53Z", arrive:"9", depart:"8R", info:"F/S" },
+  { rank:"09", name:"Charlotte Douglas", code:"CLT", city:"Charlotte", daily:"~1,118", density:"13", status:"normal", wind:"080° 6 kt", obs:"08:52Z", arrive:"19R / 19L / 18", depart:"19L / 18", info:"H/U" }
 ];
 const label = (s) => s === "normal" ? "NORMAL" : s.toUpperCase();
 let open = null;
 let locked = false;
 function detail(a) {
-  return `<div class="detail"><div class="id">${a.code}</div><div class="name">${a.name}</div><div class="k">WIND</div><div>${a.wind}<span class="obs">OBS ${a.obs}</span></div><div class="k">ARRIVE</div><div>${a.arrive}</div><div class="k">DEPART</div><div>${a.depart}</div><div class="k"></div><div class="hint">Runways estimated from the wind, not a live ATIS. Click to flip back.</div></div>`;
+  return `<div class="detail"><div class="id">${a.code}</div><div class="name">${a.name}</div><div class="k">ATIS</div><div>INFO ${a.info}<span class="obs">${a.obs}</span></div><div class="k">WIND</div><div>${a.wind}</div><div class="k">ARRIVE</div><div>${a.arrive}</div><div class="k">DEPART</div><div>${a.depart}</div><div class="k"></div><div class="hint">Live D-ATIS. Click to flip back.</div></div>`;
 }
 function render() {
   document.getElementById("board").innerHTML =
