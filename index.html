@@ -26,17 +26,18 @@
     column-gap: 12px; align-items: center; padding: 0 16px;
   }
   .cols { height: 36px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; color: var(--muted); }
-  .flap { border-bottom: 1px solid var(--line); perspective: 900px; overflow: hidden; background: var(--surface); }
+  .flap { height: 48px; border-bottom: 1px solid var(--line); perspective: 900px; overflow: hidden; background: var(--surface); }
   .flap:last-child { border-bottom: 0; }
-  .flap-inner { display: block; width: 100%; border: 0; padding: 0; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; transform-origin: top center; backface-visibility: hidden; transition: transform 170ms cubic-bezier(.4,0,1,1); }
+  .flap-inner { display: block; width: 100%; height: 48px; border: 0; padding: 0; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; transform-origin: top center; backface-visibility: hidden; transition: transform 170ms cubic-bezier(.4,0,1,1); }
   .flap.out .flap-inner, .card.out .flip-face { transform: rotateX(-90deg); }
   .flap.hold .flap-inner, .card.hold .flip-face { transform: rotateX(90deg); transition: none; }
   .flap.in .flap-inner, .card.in .flip-face { transform: rotateX(0deg); transition: transform 280ms cubic-bezier(.16,1,.3,1); }
-  .front { min-height: 48px; width: 100%; }
+  .front { height: 48px; width: 100%; }
+  .front.back { grid-template-columns: 42px 58px minmax(0, 1.15fr) minmax(0, 1.45fr) minmax(0, 1.2fr) 86px; }
+  .back-bit { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .flap:not(.out):not(.hold):not(.in):hover .front,
-  .flap:not(.out):not(.hold):not(.in):hover .detail,
   .card:not(.out):not(.hold):not(.in):hover { background: #262a33; box-shadow: inset 3px 0 0 var(--amber); }
-  .rank, .code, .num, .detail { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .rank, .code, .num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
   .rank { color: var(--amber); font-size: 13px; }
   .airport { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .code { font-size: 13px; letter-spacing: 0.08em; }
@@ -47,12 +48,6 @@
   .pill.peak { color: var(--peak); border-color: var(--peak); background: rgba(226, 91, 91, 0.14); }
   .pill.busy { color: var(--busy); border-color: var(--busy); background: rgba(227, 154, 60, 0.14); }
   .pill.normal { color: var(--ok); border-color: var(--ok); background: rgba(61, 190, 122, 0.14); }
-  .detail { display: grid; grid-template-columns: 78px 1fr; gap: 5px 12px; align-items: baseline; min-height: 118px; padding: 12px 16px 14px; font-size: 13px; font-variant-numeric: normal; }
-  .detail .id { color: var(--amber); letter-spacing: 0.08em; }
-  .detail .name { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 14px; font-weight: 500; }
-  .detail .k { color: var(--muted); font-size: 10px; letter-spacing: 0.12em; }
-  .obs { margin-left: 8px; color: var(--muted); font-size: 11px; }
-  .hint { color: var(--muted); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 12px; }
   .note { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.5; max-width: 68ch; }
   .cards { display: none; }
   .flip-face { transform-origin: top center; backface-visibility: hidden; transition: transform 170ms cubic-bezier(.4,0,1,1); }
@@ -63,9 +58,9 @@
     .card { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; perspective: 900px; }
     .flip-face { display: grid; grid-template-columns: 28px 1fr auto; gap: 2px 10px; align-items: center; padding: 12px; }
     .card .code { color: var(--muted); font-size: 12px; grid-column: 2; }
-    .card .stats { grid-column: 1 / -1; display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .card .stats { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 12px; color: var(--muted); }
     .card .stats b { color: var(--fg); font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 500; }
-    .card .detail { grid-column: 1 / -1; min-height: 0; padding: 2px 0; }
+    .card .stats span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   }
 </style>
 </head>
@@ -101,7 +96,7 @@ const AIRPORTS = [
 const label = (s) => s === "normal" ? "NORMAL" : s.toUpperCase();
 let open = null;
 function detail(a) {
-  return `<div class="detail"><div class="id">${a.code}</div><div class="name">${a.name}</div><div class="k">ATIS</div><div>INFO ${a.info}<span class="obs">${a.obs}</span></div><div class="k">WIND</div><div>${a.wind}</div><div class="k">ARRIVE</div><div>${a.arrive}</div><div class="k">DEPART</div><div>${a.depart}</div><div class="k"></div><div class="hint">Live D-ATIS. Click to flip back.</div></div>`;
+  return `<div class="front back"><div class="rank">${a.rank}</div><div class="code">${a.code}</div><div class="back-bit">${a.wind}</div><div class="back-bit">ARR ${a.arrive}</div><div class="back-bit">DEP ${a.depart}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
 }
 function front(a) {
   return `<div class="front"><div class="rank">${a.rank}</div><div class="airport">${a.name}</div><div class="code">${a.code}</div><div class="city">${a.city}</div><div class="num">${a.daily}</div><div class="num">${a.density}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
@@ -109,11 +104,14 @@ function front(a) {
 function cardFront(a) {
   return `<div class="rank">${a.rank}</div><div class="airport">${a.name}</div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.code}</div><div class="stats"><span>Daily <b>${a.daily}</b></span><span>Nearby <b>${a.density}</b></span></div>`;
 }
+function cardBack(a) {
+  return `<div class="rank">${a.rank}</div><div class="airport">${a.wind}</div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">INFO ${a.info} ${a.obs}</div><div class="stats"><span>ARR <b>${a.arrive}</b></span><span>DEP <b>${a.depart}</b></span></div>`;
+}
 function render() {
   document.getElementById("board").innerHTML =
     `<div class="cols"><div>RNK</div><div>AIRPORT</div><div>CODE</div><div>CITY</div><div class="num">DAILY</div><div class="num">NEAR</div><div class="status-cell">STATUS</div></div>` +
     AIRPORTS.map((a) => `<div class="flap" data-code="${a.code}"><button type="button" class="flap-inner">${open === a.code ? detail(a) : front(a)}</button></div>`).join("");
-  document.getElementById("cards").innerHTML = AIRPORTS.map((a) => `<button type="button" class="card" data-code="${a.code}"><span class="flip-face">${open === a.code ? detail(a) : cardFront(a)}</span></button>`).join("");
+  document.getElementById("cards").innerHTML = AIRPORTS.map((a) => `<button type="button" class="card" data-code="${a.code}"><span class="flip-face">${open === a.code ? cardBack(a) : cardFront(a)}</span></button>`).join("");
 }
 function faceOf(box) {
   return box.querySelector(".flap-inner, .flip-face");
@@ -121,7 +119,7 @@ function faceOf(box) {
 function paint(box, code) {
   const a = AIRPORTS.find((x) => x.code === code);
   const face = faceOf(box);
-  face.innerHTML = open === code ? (box.classList.contains("card") ? detail(a) : detail(a)) : (box.classList.contains("card") ? cardFront(a) : front(a));
+  face.innerHTML = open === code ? (box.classList.contains("card") ? cardBack(a) : detail(a)) : (box.classList.contains("card") ? cardFront(a) : front(a));
 }
 function flip(box) {
   if (!box || box.dataset.busy === "1") return;
@@ -131,13 +129,11 @@ function flip(box) {
     open = null;
     document.querySelectorAll('[data-code="' + prev + '"]').forEach((other) => {
       other.classList.remove("out", "hold", "in");
-      other.style.height = "";
       other.dataset.busy = "0";
       paint(other, prev);
     });
   }
   box.dataset.busy = "1";
-  box.style.height = box.offsetHeight + "px";
   const face = faceOf(box);
   const finish = (next) => {
     box.classList.remove("out", "hold", "in");
@@ -159,23 +155,17 @@ function flip(box) {
     document.querySelectorAll('[data-code="' + code + '"]').forEach((other) => {
       if (other !== box) {
         other.classList.remove("out", "hold", "in");
-        other.style.height = "";
         other.dataset.busy = "0";
         paint(other, code);
       }
     });
     paint(box, code);
     finish("hold");
-    box.style.transition = "none";
-    box.style.height = "auto";
-    void box.offsetHeight;
-    box.style.transition = "";
     requestAnimationFrame(() => requestAnimationFrame(() => {
       finish("in");
       arm(() => {
         if (!box.classList.contains("in")) return;
         finish("");
-        box.style.height = "";
         box.dataset.busy = "0";
       });
     }));
