@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Busiest Airports</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0d10;--surface:#14161c;--surface-2:#1b1e26;--fg:#efe6d2;--muted:#8d8678;--amber:#e8b84a;--line:#2a2c33;--peak:#e25b5b;--busy:#e39a3c;--ok:#3dbe7a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans",system-ui,sans-serif;min-height:100vh}
+.wrap{max-width:960px;margin:0 auto;padding:28px 20px 40px}
+.mast{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:14px}
+h1{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:18px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.sub{margin-top:4px;color:var(--muted);font-size:13px}
+.clock{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px;letter-spacing:.08em;white-space:nowrap}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px;font-size:12px;color:var(--muted)}
+.meta strong{color:var(--fg);font-weight:500}
+.board{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.cols,.row{display:grid;grid-template-columns:42px minmax(0,1.5fr) 62px minmax(0,1fr) 92px 72px 86px;column-gap:12px;align-items:center;padding:0 16px}
+.cols{height:36px;background:var(--surface-2);border-bottom:1px solid var(--line);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.12em;color:var(--muted)}
+.row{min-height:48px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.rank,.code,.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.rank{color:var(--amber);font-size:13px}
+.airport{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.code{font-size:13px;letter-spacing:.08em}
+.city{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.num{text-align:right;font-size:14px}
+.status-cell{display:flex;justify-content:flex-end}
+.pill{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;width:72px;border-radius:4px;border:1px solid transparent;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:10px;font-weight:600;letter-spacing:.1em;line-height:1}
+.pill.peak{color:var(--peak);border-color:var(--peak);background:rgba(226,91,91,.14)}
+.pill.busy{color:var(--busy);border-color:var(--busy);background:rgba(227,154,60,.14)}
+.pill.normal{color:var(--ok);border-color:var(--ok);background:rgba(61,190,122,.14)}
+.note{margin-top:14px;color:var(--muted);font-size:12px;line-height:1.5;max-width:62ch}
+.cards{display:none}
+@media(max-width:760px){.desktop{display:none}.cards{display:grid;gap:8px}.card{display:grid;grid-template-columns:28px 1fr auto;gap:2px 10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.card .stats{grid-column:1/-1;display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)}.card .stats b{color:var(--fg);font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:500}.mast{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<header class="mast"><div><h1>Busiest airports</h1><p class="sub">North America · ranked by aircraft nearby</p></div><div class="clock" id="clock">--:--:-- UTC</div></header>
+<div class="meta"><span>Typical day <strong>FlightsFrom schedule</strong></span><span>Density <strong>ADS-B snapshot</strong></span></div>
+<section class="board desktop">
+<div class="cols"><div>RNK</div><div>AIRPORT</div><div>CODE</div><div>CITY</div><div class="num">DAILY</div><div class="num">NEAR</div><div class="status-cell">STATUS</div></div>
+<div class="row"><div class="rank">01</div><div class="airport">John F. Kennedy</div><div class="code">JFK</div><div class="city">New York</div><div class="num">~871</div><div class="num">80</div><div class="status-cell"><span class="pill peak">PEAK</span></div></div>
+<div class="row"><div class="rank">02</div><div class="airport">Newark Liberty</div><div class="code">EWR</div><div class="city">Newark</div><div class="num">~832</div><div class="num">74</div><div class="status-cell"><span class="pill peak">PEAK</span></div></div>
+<div class="row"><div class="rank">03</div><div class="airport">Los Angeles Intl</div><div class="code">LAX</div><div class="city">Los Angeles</div><div class="num">~1,189</div><div class="num">68</div><div class="status-cell"><span class="pill busy">BUSY</span></div></div>
+<div class="row"><div class="rank">04</div><div class="airport">Dallas/Fort Worth</div><div class="code">DFW</div><div class="city">Dallas</div><div class="num">~1,642</div><div class="num">61</div><div class="status-cell"><span class="pill busy">BUSY</span></div></div>
+<div class="row"><div class="rank">05</div><div class="airport">O'Hare International</div><div class="code">ORD</div><div class="city">Chicago</div><div class="num">~1,901</div><div class="num">56</div><div class="status-cell"><span class="pill busy">BUSY</span></div></div>
+<div class="row"><div class="rank">06</div><div class="airport">Denver International</div><div class="code">DEN</div><div class="city">Denver</div><div class="num">~1,701</div><div class="num">48</div><div class="status-cell"><span class="pill busy">BUSY</span></div></div>
+<div class="row"><div class="rank">07</div><div class="airport">Hartsfield-Jackson</div><div class="code">ATL</div><div class="city">Atlanta</div><div class="num">~1,470</div><div class="num">36</div><div class="status-cell"><span class="pill busy">BUSY</span></div></div>
+<div class="row"><div class="rank">08</div><div class="airport">Miami International</div><div class="code">MIA</div><div class="city">Miami</div><div class="num">~1,021</div><div class="num">21</div><div class="status-cell"><span class="pill normal">NORMAL</span></div></div>
+<div class="row"><div class="rank">09</div><div class="airport">Charlotte Douglas</div><div class="code">CLT</div><div class="city">Charlotte</div><div class="num">~1,118</div><div class="num">15</div><div class="status-cell"><span class="pill normal">NORMAL</span></div></div>
+</section>
+<section class="cards">
+<article class="card"><div class="rank">01</div><div class="airport">John F. Kennedy</div><span class="pill peak">PEAK</span><div class="code">JFK</div><div class="stats"><span>Daily <b>~871</b></span><span>Nearby <b>80</b></span></div></article>
+<article class="card"><div class="rank">02</div><div class="airport">Newark Liberty</div><span class="pill peak">PEAK</span><div class="code">EWR</div><div class="stats"><span>Daily <b>~832</b></span><span>Nearby <b>74</b></span></div></article>
+<article class="card"><div class="rank">03</div><div class="airport">Los Angeles Intl</div><span class="pill busy">BUSY</span><div class="code">LAX</div><div class="stats"><span>Daily <b>~1,189</b></span><span>Nearby <b>68</b></span></div></article>
+<article class="card"><div class="rank">04</div><div class="airport">Dallas/Fort Worth</div><span class="pill busy">BUSY</span><div class="code">DFW</div><div class="stats"><span>Daily <b>~1,642</b></span><span>Nearby <b>61</b></span></div></article>
+<article class="card"><div class="rank">05</div><div class="airport">O'Hare International</div><span class="pill busy">BUSY</span><div class="code">ORD</div><div class="stats"><span>Daily <b>~1,901</b></span><span>Nearby <b>56</b></span></div></article>
+<article class="card"><div class="rank">06</div><div class="airport">Denver International</div><span class="pill busy">BUSY</span><div class="code">DEN</div><div class="stats"><span>Daily <b>~1,701</b></span><span>Nearby <b>48</b></span></div></article>
+<article class="card"><div class="rank">07</div><div class="airport">Hartsfield-Jackson</div><span class="pill busy">BUSY</span><div class="code">ATL</div><div class="stats"><span>Daily <b>~1,470</b></span><span>Nearby <b>36</b></span></div></article>
+<article class="card"><div class="rank">08</div><div class="airport">Miami International</div><span class="pill normal">NORMAL</span><div class="code">MIA</div><div class="stats"><span>Daily <b>~1,021</b></span><span>Nearby <b>21</b></span></div></article>
+<article class="card"><div class="rank">09</div><div class="airport">Charlotte Douglas</div><span class="pill normal">NORMAL</span><div class="code">CLT</div><div class="stats"><span>Daily <b>~1,118</b></span><span>Nearby <b>15</b></span></div></article>
+</section>
+<p class="note">Nearby is aircraft within about 25 nm at one ADS-B snapshot, not flights leaving this hour. Daily is a typical scheduled departures plus arrivals figure, not yesterday's actual count.</p>
+</main>
+<script>function tick(){document.getElementById('clock').textContent=new Date().toUTCString().slice(17,25)+' UTC'}tick();setInterval(tick,1000)</script>
+</body>
+</html>
