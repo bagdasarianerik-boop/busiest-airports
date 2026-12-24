@@ -7,66 +7,133 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0c0d10;--surface:#14161c;--surface-2:#1b1e26;--fg:#efe6d2;--muted:#8d8678;--amber:#e8b84a;--line:#2a2c33;--peak:#e25b5b;--busy:#e39a3c;--ok:#3dbe7a}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--fg);font-family:"IBM Plex Sans",system-ui,sans-serif;min-height:100vh}
-.wrap{max-width:960px;margin:0 auto;padding:28px 20px 40px}
-.mast{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:14px}
-h1{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:18px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
-.sub{margin-top:4px;color:var(--muted);font-size:13px}
-.clock{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px;letter-spacing:.08em;white-space:nowrap}
-.meta{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:14px;font-size:12px;color:var(--muted)}
-.meta strong{color:var(--fg);font-weight:500}
-.board{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.cols,.row{display:grid;grid-template-columns:42px minmax(0,1.5fr) 62px minmax(0,1fr) 92px 72px 86px;column-gap:12px;align-items:center;padding:0 16px}
-.cols{height:36px;background:var(--surface-2);border-bottom:1px solid var(--line);font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.12em;color:var(--muted)}
-.row{min-height:48px;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.rank,.code,.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
-.rank{color:var(--amber);font-size:13px}
-.airport{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.code{font-size:13px;letter-spacing:.08em}
-.city{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.num{text-align:right;font-size:14px}
-.status-cell{display:flex;justify-content:flex-end}
-.pill{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:22px;width:72px;border-radius:4px;border:1px solid transparent;font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:10px;font-weight:600;letter-spacing:.1em;line-height:1}
-.pill.peak{color:var(--peak);border-color:var(--peak);background:rgba(226,91,91,.14)}
-.pill.busy{color:var(--busy);border-color:var(--busy);background:rgba(227,154,60,.14)}
-.pill.normal{color:var(--ok);border-color:var(--ok);background:rgba(61,190,122,.14)}
-.note{margin-top:14px;color:var(--muted);font-size:12px;line-height:1.5;max-width:62ch}
-.cards{display:none}
-@media(max-width:760px){.desktop{display:none}.cards{display:grid;gap:8px}.card{display:grid;grid-template-columns:28px 1fr auto;gap:2px 10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}.card .stats{grid-column:1/-1;display:flex;justify-content:space-between;margin-top:8px;font-size:12px;color:var(--muted)}.card .stats b{color:var(--fg);font-family:"IBM Plex Mono",ui-monospace,monospace;font-weight:500}.mast{flex-direction:column;align-items:flex-start}}
+  :root {
+    --bg: #0c0d10; --surface: #14161c; --surface-2: #1b1e26; --fg: #efe6d2;
+    --muted: #8d8678; --amber: #e8b84a; --line: #2a2c33; --peak: #e25b5b; --busy: #e39a3c; --ok: #3dbe7a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--fg); font-family: "IBM Plex Sans", system-ui, sans-serif; min-height: 100vh; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 40px; }
+  .mast { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+  h1 { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 18px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber); }
+  .sub { margin-top: 4px; color: var(--muted); font-size: 13px; }
+  .clock { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 14px; letter-spacing: 0.08em; white-space: nowrap; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 14px; font-size: 12px; color: var(--muted); }
+  .meta strong { color: var(--fg); font-weight: 500; }
+  .board { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .cols, .front {
+    display: grid; grid-template-columns: 42px minmax(0, 1.5fr) 62px minmax(0, 1fr) 92px 72px 86px;
+    column-gap: 12px; align-items: center; padding: 0 16px;
+  }
+  .cols { height: 36px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; color: var(--muted); }
+  .flap { border-bottom: 1px solid var(--line); perspective: 700px; }
+  .flap:last-child { border-bottom: 0; }
+  .flap-inner { display: block; width: 100%; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transform-origin: center; transition: transform 160ms linear; }
+  .flap.edge .flap-inner, .card.edge { transform: rotateX(90deg); }
+  .flap.notrans .flap-inner, .card.notrans { transition: none; }
+  .front { min-height: 48px; width: 100%; }
+  .flap:hover .front, .detail:hover, .card:hover { background: #262a33; box-shadow: inset 3px 0 0 var(--amber); }
+  .rank, .code, .num, .detail { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  .rank { color: var(--amber); font-size: 13px; }
+  .airport { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .code { font-size: 13px; letter-spacing: 0.08em; }
+  .city { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .num { text-align: right; font-size: 14px; }
+  .status-cell { display: flex; justify-content: flex-end; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; height: 22px; width: 72px; border-radius: 4px; border: 1px solid transparent; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; }
+  .pill.peak { color: var(--peak); border-color: var(--peak); background: rgba(226, 91, 91, 0.14); }
+  .pill.busy { color: var(--busy); border-color: var(--busy); background: rgba(227, 154, 60, 0.14); }
+  .pill.normal { color: var(--ok); border-color: var(--ok); background: rgba(61, 190, 122, 0.14); }
+  .detail { display: grid; grid-template-columns: 78px 1fr; gap: 5px 12px; align-items: baseline; min-height: 118px; padding: 12px 16px 14px; font-size: 13px; font-variant-numeric: normal; }
+  .detail .id { color: var(--amber); letter-spacing: 0.08em; }
+  .detail .name { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 14px; font-weight: 500; }
+  .detail .k { color: var(--muted); font-size: 10px; letter-spacing: 0.12em; }
+  .obs { margin-left: 8px; color: var(--muted); font-size: 11px; }
+  .hint { color: var(--muted); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 12px; }
+  .note { margin-top: 14px; color: var(--muted); font-size: 12px; line-height: 1.5; max-width: 68ch; }
+  .cards { display: none; }
+  @media (max-width: 760px) {
+    .desktop { display: none; }
+    .cards { display: grid; gap: 8px; }
+    .mast { flex-direction: column; align-items: flex-start; }
+    .card { display: grid; grid-template-columns: 28px 1fr auto; gap: 2px 10px; align-items: center; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform 160ms linear; }
+    .card .code { color: var(--muted); font-size: 12px; grid-column: 2; }
+    .card .stats { grid-column: 1 / -1; display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .card .stats b { color: var(--fg); font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 500; }
+    .card .detail { grid-column: 1 / -1; min-height: 0; padding: 2px 0; }
+  }
 </style>
 </head>
 <body>
 <main class="wrap">
-<header class="mast"><div><h1>Busiest airports</h1><p class="sub">North America · ranked by aircraft nearby</p></div><div class="clock" id="clock">--:--:-- UTC</div></header>
-<div class="meta"><span>Typical day <strong>FlightsFrom schedule</strong></span><span>Density <strong>ADS-B snapshot</strong></span></div>
-<section class="board desktop">
-<div class="cols"><div>RNK</div><div>AIRPORT</div><div>CODE</div><div>CITY</div><div class="num">DAILY</div><div class="num">NEAR</div><div class="status-cell">STATUS</div></div>
-<div class="row"><div class="rank">01</div><div class="airport">John F. Kennedy</div><div class="code">JFK</div><div class="city">New York</div><div class="num">~871</div><div class="num">80</div><div class="status-cell"><span class="pill peak">PEAK</span></div></div>
-<div class="row"><div class="rank">02</div><div class="airport">Newark Liberty</div><div class="code">EWR</div><div class="city">Newark</div><div class="num">~832</div><div class="num">74</div><div class="status-cell"><span class="pill peak">PEAK</span></div></div>
-<div class="row"><div class="rank">03</div><div class="airport">Los Angeles Intl</div><div class="code">LAX</div><div class="city">Los Angeles</div><div class="num">~1,189</div><div class="num">68</div><div class="status-cell"><span class="pill busy">BUSY</span></div></div>
-<div class="row"><div class="rank">04</div><div class="airport">Dallas/Fort Worth</div><div class="code">DFW</div><div class="city">Dallas</div><div class="num">~1,642</div><div class="num">61</div><div class="status-cell"><span class="pill busy">BUSY</span></div></div>
-<div class="row"><div class="rank">05</div><div class="airport">O'Hare International</div><div class="code">ORD</div><div class="city">Chicago</div><div class="num">~1,901</div><div class="num">56</div><div class="status-cell"><span class="pill busy">BUSY</span></div></div>
-<div class="row"><div class="rank">06</div><div class="airport">Denver International</div><div class="code">DEN</div><div class="city">Denver</div><div class="num">~1,701</div><div class="num">48</div><div class="status-cell"><span class="pill busy">BUSY</span></div></div>
-<div class="row"><div class="rank">07</div><div class="airport">Hartsfield-Jackson</div><div class="code">ATL</div><div class="city">Atlanta</div><div class="num">~1,470</div><div class="num">36</div><div class="status-cell"><span class="pill busy">BUSY</span></div></div>
-<div class="row"><div class="rank">08</div><div class="airport">Miami International</div><div class="code">MIA</div><div class="city">Miami</div><div class="num">~1,021</div><div class="num">21</div><div class="status-cell"><span class="pill normal">NORMAL</span></div></div>
-<div class="row"><div class="rank">09</div><div class="airport">Charlotte Douglas</div><div class="code">CLT</div><div class="city">Charlotte</div><div class="num">~1,118</div><div class="num">15</div><div class="status-cell"><span class="pill normal">NORMAL</span></div></div>
-</section>
-<section class="cards">
-<article class="card"><div class="rank">01</div><div class="airport">John F. Kennedy</div><span class="pill peak">PEAK</span><div class="code">JFK</div><div class="stats"><span>Daily <b>~871</b></span><span>Nearby <b>80</b></span></div></article>
-<article class="card"><div class="rank">02</div><div class="airport">Newark Liberty</div><span class="pill peak">PEAK</span><div class="code">EWR</div><div class="stats"><span>Daily <b>~832</b></span><span>Nearby <b>74</b></span></div></article>
-<article class="card"><div class="rank">03</div><div class="airport">Los Angeles Intl</div><span class="pill busy">BUSY</span><div class="code">LAX</div><div class="stats"><span>Daily <b>~1,189</b></span><span>Nearby <b>68</b></span></div></article>
-<article class="card"><div class="rank">04</div><div class="airport">Dallas/Fort Worth</div><span class="pill busy">BUSY</span><div class="code">DFW</div><div class="stats"><span>Daily <b>~1,642</b></span><span>Nearby <b>61</b></span></div></article>
-<article class="card"><div class="rank">05</div><div class="airport">O'Hare International</div><span class="pill busy">BUSY</span><div class="code">ORD</div><div class="stats"><span>Daily <b>~1,901</b></span><span>Nearby <b>56</b></span></div></article>
-<article class="card"><div class="rank">06</div><div class="airport">Denver International</div><span class="pill busy">BUSY</span><div class="code">DEN</div><div class="stats"><span>Daily <b>~1,701</b></span><span>Nearby <b>48</b></span></div></article>
-<article class="card"><div class="rank">07</div><div class="airport">Hartsfield-Jackson</div><span class="pill busy">BUSY</span><div class="code">ATL</div><div class="stats"><span>Daily <b>~1,470</b></span><span>Nearby <b>36</b></span></div></article>
-<article class="card"><div class="rank">08</div><div class="airport">Miami International</div><span class="pill normal">NORMAL</span><div class="code">MIA</div><div class="stats"><span>Daily <b>~1,021</b></span><span>Nearby <b>21</b></span></div></article>
-<article class="card"><div class="rank">09</div><div class="airport">Charlotte Douglas</div><span class="pill normal">NORMAL</span><div class="code">CLT</div><div class="stats"><span>Daily <b>~1,118</b></span><span>Nearby <b>15</b></span></div></article>
-</section>
-<p class="note">Nearby is aircraft within about 25 nm at one ADS-B snapshot, not flights leaving this hour. Daily is a typical scheduled departures plus arrivals figure, not yesterday's actual count.</p>
+  <header class="mast">
+    <div>
+      <h1>Busiest airports</h1>
+      <p class="sub">North America · ranked by aircraft nearby</p>
+    </div>
+    <div class="clock" id="clock">--:--:-- UTC</div>
+  </header>
+  <div class="meta">
+    <span>Typical day <strong>FlightsFrom schedule</strong></span>
+    <span>ADS-B snapshot <strong>04:52 UTC</strong></span>
+  </div>
+  <section class="board desktop" id="board"></section>
+  <section class="cards" id="cards"></section>
+  <p class="note">Nearby is aircraft within about 25 nm at the 04:52 UTC ADS-B snapshot, not flights leaving this hour. Wind is the latest METAR. Runway pairs are the flow that wind supports, not a tower-issued configuration. Daily is a typical scheduled total. Hover a row to highlight it. Click to flip it.</p>
 </main>
-<script>function tick(){document.getElementById('clock').textContent=new Date().toUTCString().slice(17,25)+' UTC'}tick();setInterval(tick,1000)</script>
+<script>
+const AIRPORTS = [
+  { rank:"01", name:"John F. Kennedy", code:"JFK", city:"New York", daily:"~871", density:"72", status:"peak", wind:"130° 21 kt  G28", obs:"03:51Z", arrive:"13L", depart:"13R" },
+  { rank:"02", name:"Newark Liberty", code:"EWR", city:"Newark", daily:"~832", density:"65", status:"peak", wind:"140° 11 kt  G27", obs:"03:51Z", arrive:"11", depart:"11" },
+  { rank:"03", name:"Dallas/Fort Worth", code:"DFW", city:"Dallas", daily:"~1,642", density:"59", status:"busy", wind:"340° 11 kt", obs:"03:53Z", arrive:"35 / 36", depart:"35 / 36" },
+  { rank:"04", name:"Los Angeles Intl", code:"LAX", city:"Los Angeles", daily:"~1,189", density:"56", status:"busy", wind:"Variable 4 kt", obs:"03:53Z", arrive:"24R / 25L", depart:"24L / 25R" },
+  { rank:"05", name:"O'Hare International", code:"ORD", city:"Chicago", daily:"~1,901", density:"47", status:"busy", wind:"240° 22 kt  G36", obs:"04:41Z", arrive:"27L / 28C", depart:"28R / 22L" },
+  { rank:"06", name:"Denver International", code:"DEN", city:"Denver", daily:"~1,701", density:"26", status:"normal", wind:"270° 5 kt", obs:"03:53Z", arrive:"Not fixed", depart:"Not fixed" },
+  { rank:"07", name:"Hartsfield-Jackson", code:"ATL", city:"Atlanta", daily:"~1,470", density:"26", status:"normal", wind:"180° 9 kt", obs:"03:52Z", arrive:"26R / 27L", depart:"26L / 27R" },
+  { rank:"08", name:"Miami International", code:"MIA", city:"Miami", daily:"~1,021", density:"18", status:"normal", wind:"150° 7 kt  G15", obs:"04:45Z", arrive:"9 / 12", depart:"8R / 9" },
+  { rank:"09", name:"Charlotte Douglas", code:"CLT", city:"Charlotte", daily:"~1,118", density:"13", status:"normal", wind:"180° 7 kt", obs:"04:14Z", arrive:"18C / 18R", depart:"18L" }
+];
+const label = (s) => s === "normal" ? "NORMAL" : s.toUpperCase();
+let open = null;
+let locked = false;
+function detail(a) {
+  return `<div class="detail"><div class="id">${a.code}</div><div class="name">${a.name}</div><div class="k">WIND</div><div>${a.wind}<span class="obs">OBS ${a.obs}</span></div><div class="k">ARRIVE</div><div>${a.arrive}</div><div class="k">DEPART</div><div>${a.depart}</div><div class="k"></div><div class="hint">Runways estimated from the wind, not a live ATIS. Click to flip back.</div></div>`;
+}
+function render() {
+  document.getElementById("board").innerHTML =
+    `<div class="cols"><div>RNK</div><div>AIRPORT</div><div>CODE</div><div>CITY</div><div class="num">DAILY</div><div class="num">NEAR</div><div class="status-cell">STATUS</div></div>` +
+    AIRPORTS.map((a) => `<div class="flap" data-code="${a.code}"><button type="button" class="flap-inner">${open === a.code ? detail(a) : `<div class="front"><div class="rank">${a.rank}</div><div class="airport">${a.name}</div><div class="code">${a.code}</div><div class="city">${a.city}</div><div class="num">${a.daily}</div><div class="num">${a.density}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`}</button></div>`).join("");
+  document.getElementById("cards").innerHTML = AIRPORTS.map((a) => `<button type="button" class="card" data-code="${a.code}">${open === a.code ? detail(a) : `<div class="rank">${a.rank}</div><div class="airport">${a.name}</div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.code}</div><div class="stats"><span>Daily <b>${a.daily}</b></span><span>Nearby <b>${a.density}</b></span></div>`}</button>`).join("");
+}
+function toggle(code, el) {
+  if (locked) return;
+  locked = true;
+  el.classList.add("edge");
+  setTimeout(() => {
+    open = open === code ? null : code;
+    render();
+    document.querySelectorAll('[data-code="' + code + '"]').forEach((next) => {
+      next.classList.add("edge", "notrans");
+      requestAnimationFrame(() => {
+        next.classList.remove("notrans");
+        requestAnimationFrame(() => next.classList.remove("edge"));
+      });
+    });
+    locked = false;
+  }, 160);
+}
+document.getElementById("board").addEventListener("click", (e) => {
+  const flap = e.target.closest(".flap");
+  if (flap) toggle(flap.dataset.code, flap);
+});
+document.getElementById("cards").addEventListener("click", (e) => {
+  const card = e.target.closest(".card");
+  if (card) toggle(card.dataset.code, card);
+});
+function tick() { document.getElementById("clock").textContent = new Date().toUTCString().slice(17, 25) + " UTC"; }
+tick();
+setInterval(tick, 1000);
+render();
+</script>
 </body>
 </html>
