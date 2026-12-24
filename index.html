@@ -73,15 +73,15 @@
       <h1>Busiest airports</h1>
       <p class="sub">North America · ranked by aircraft nearby</p>
     </div>
-    <div class="clock" id="clock">--:--:-- UTC</div>
+    <div class="clock" id="clock">--:--:-- PST</div>
   </header>
   <div class="meta">
     <span>Typical day <strong>FlightsFrom schedule</strong></span>
-    <span>ADS-B snapshot <strong id="snap">24 Dec 2026  23:10 UTC</strong></span>
+    <span>ADS-B snapshot <strong id="snap">24 Dec 2026  15:10 PST</strong></span>
   </div>
   <section class="board desktop" id="board"></section>
   <section class="cards" id="cards"></section>
-  <p class="note">Nearby is aircraft within about 25 nm. This copy was taken 24 Dec 2026 23:10 UTC. The live board refreshes about every 10 minutes. Click a row to flip it.</p>
+  <p class="note">Nearby is aircraft within about 25 nm. This copy was taken 24 Dec 2026 15:10 PST. The live board refreshes about every 10 minutes. Click a row to flip it.</p>
 </main>
 <script>
 const AIRPORTS = [
@@ -182,7 +182,15 @@ document.getElementById("cards").addEventListener("click", (e) => {
   const card = e.target.closest(".card");
   if (card) flip(card);
 });
-function tick() { document.getElementById("clock").textContent = new Date().toUTCString().slice(17, 25) + " UTC"; }
+function tick() {
+  document.getElementById("clock").textContent = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/Vancouver",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date()) + " PST";
+}
 tick();
 setInterval(tick, 1000);
 render();
