@@ -169,7 +169,7 @@
   <div class="alert" id="alert" hidden></div>
   <section class="board desktop" id="board"></section>
   <section class="cards" id="cards"></section>
-  <p class="note">Nearby is aircraft within about 25 nm, on the ground and in the air. Search uses the latest snapshot. A new snapshot is saved about every 30 min. Refresh loads that snapshot. Click a row to flip it.</p>
+  <p class="note">Nearby is aircraft within about 25 nm, on the ground and in the air. Search uses the latest snapshot. It refreshes about every 26 min. Refresh pulls a live count now. Click a row to flip it.</p>
 </main>
 <script>
 const AIRPORTS = [
@@ -415,27 +415,84 @@ async function refreshSnap(){
   try {
     const res = await fetch("https://raw.githubusercontent.com/bagdasarianerik-boop/busiest-airports/main/snapshot.json?t=" + Date.now());
     if (!res.ok) return false;
-    const before = shownTaken;
     applySnap(await res.json());
-    return shownTaken !== before ? "newer" : "same";
+    return true;
   } catch (e) {
     return false;
   }
+}
+const POINTS = [
+  { code:"JFK", lat:40.6413, lon:-73.7781 },
+  { code:"EWR", lat:40.6895, lon:-74.1745 },
+  { code:"DFW", lat:32.8998, lon:-97.0403 },
+  { code:"LAX", lat:33.9416, lon:-118.4085 },
+  { code:"ORD", lat:41.9742, lon:-87.9073 },
+  { code:"DEN", lat:39.8561, lon:-104.6737 },
+  { code:"ATL", lat:33.6407, lon:-84.4277 },
+  { code:"MIA", lat:25.7959, lon:-80.287 },
+  { code:"CLT", lat:35.214, lon:-80.9431 },
+  { code:"YVR", lat:49.1947, lon:-123.1792 }
+];
+function miles(aLat, aLon, bLat, bLon){
+  const dLat = ((bLat - aLat) * Math.PI) / 180;
+  const dLon = ((bLon - aLon) * Math.PI) / 180;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos((aLat * Math.PI) / 180) * Math.cos((bLat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * 3958.8 * Math.asin(Math.sqrt(s));
+}
+function feedUrls(url){
+  return ["https://proxy.corsfix.com/?" + url, "https://proxy.cors.dev/?" + url];
+}
+async function liveFeed(a){
+  const url = "https://api.adsb.lol/v2/lat/" + a.lat + "/lon/" + a.lon + "/dist/25";
+  let limited = false;
+  for (const feed of feedUrls(url)) {
+    try {
+      const res = await fetch(feed);
+      if (res.ok) return res.json();
+      if (res.status === 429 || res.status === 403) limited = true;
+    } catch (e) {}
+  }
+  throw new Error(limited ? "limit" : "fail");
 }
 async function manualRefresh(){
   const button = document.getElementById("refresh");
   const note = document.getElementById("snote");
   button.disabled = true;
   button.textContent = "Refreshing";
-  note.textContent = "Loading the latest saved snapshot…";
-  const result = await refreshSnap();
+  note.textContent = "Pulling a live count…";
+  try {
+    const pulled = [];
+    for (const a of POINTS) {
+      const data = await liveFeed(a);
+      const now = typeof data.now === "number" ? (data.now < 1e12 ? data.now * 1000 : data.now) : Date.now();
+      pulled.push({ airport: a, ac: Array.isArray(data.ac) ? data.ac : [], now });
+      await new Promise((r) => setTimeout(r, 700));
+    }
+    const byHex = new Map();
+    for (const row of pulled) {
+      for (const ac of row.ac) {
+        const flight = (ac.flight || "").trim().toUpperCase();
+        if (!flight || !ac.hex) continue;
+        const dist = typeof ac.lat === "number" && typeof ac.lon === "number" ? miles(ac.lat, ac.lon, row.airport.lat, row.airport.lon) : 25;
+        const prev = byHex.get(ac.hex);
+        if (prev && prev.dist <= dist) continue;
+        byHex.set(ac.hex, { hex: ac.hex.toLowerCase(), flight, type: (ac.t || "").trim(), alt: ac.alt_baro === "ground" || typeof ac.alt_baro !== "number" ? "ground" : ac.alt_baro, airport: row.airport.code, lat: typeof ac.lat === "number" ? ac.lat : null, lon: typeof ac.lon === "number" ? ac.lon : null, gs: typeof ac.gs === "number" ? ac.gs : null, dist });
+      }
+    }
+    applySnap({
+      taken: Math.max(...pulled.map((row) => row.now)),
+      rows: pulled.map((row) => ({ code: row.airport.code, density: row.ac.length })),
+      flights: [...byHex.values()].map(({ dist, ...plane }) => plane)
+    });
+    note.textContent = "Live snapshot updated.";
+  } catch (e) {
+    await refreshSnap();
+    note.textContent = e && e.message === "limit"
+      ? "Both live routes are limited right now. Showing the latest saved snapshot."
+      : "Couldn't pull a live count. Showing the latest saved snapshot.";
+  }
   button.disabled = false;
   button.textContent = "Refresh";
-  note.textContent = result === "newer"
-    ? "Loaded a newer snapshot."
-    : result === "same"
-      ? "Already the latest snapshot. A new one is saved about every 30 min."
-      : "Couldn't load the snapshot. Try again.";
 }
 document.getElementById("refresh").addEventListener("click", manualRefresh);
 refreshSnap();
