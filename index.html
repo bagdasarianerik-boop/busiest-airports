@@ -22,7 +22,7 @@
   .meta strong { color: var(--fg); font-weight: 500; }
   .refresh { height: 28px; margin-left: auto; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--fg); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
   .refresh:disabled { opacity: 0.6; cursor: default; }
-  .board { --board-cols: 42px minmax(0, 1.55fr) 62px minmax(0, 1fr) 88px 68px 86px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .board { --board-cols: 42px minmax(0, 1.55fr) 62px minmax(0, 1fr) 118px 68px 86px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
   .cols, .front {
     display: grid; grid-template-columns: var(--board-cols);
     column-gap: 12px; align-items: center; padding: 0 16px;
@@ -42,7 +42,7 @@
   .back .code { grid-column: 3; }
   .back .arr, .back .dep { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
   .back .arr { grid-column: 4; }
-  .back .dep { grid-column: 5 / 7; text-align: right; padding-right: 10px; }
+  .back .dep { grid-column: 5; text-align: right; }
   .back .status-cell { grid-column: 7; }
   .flap:hover .face { background: #262a33; box-shadow: inset 3px 0 0 var(--amber); }
   .rank, .code, .num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
@@ -175,7 +175,7 @@ const AIRPORTS = [
   { rank:"09", name:"Charlotte Douglas", code:"CLT", city:"Charlotte", daily:"~1,118", density:"10", status:"normal", wind:"080° 6 kt", obs:"08:52Z", arrive:"19R / 19L / 18", depart:"19L / 18", info:"H/U" }
 ];
 const label = (s) => s === "normal" ? "NORMAL" : s.toUpperCase();
-let open = null;
+let open = new Set();
 function delayTag(a){ return a.delayed ? '<span class="delay">DELAYED</span>' : ''; }
 function detail(a) {
   return `<div class="front back"><div class="rank">${a.rank}</div><div class="wind"><span class="nm">${a.wind}</span>${delayTag(a)}</div><div class="code">${a.code}</div><div class="arr">ARR ${a.arrive}</div><div class="dep">DEP ${a.depart}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
@@ -192,18 +192,15 @@ function cardBack(a) {
 function render() {
   document.getElementById("board").innerHTML =
     `<div class="cols"><div>RNK</div><div>AIRPORT</div><div>CODE</div><div>CITY</div><div class="num">DAILY</div><div class="num">NEAR</div><div class="status-cell">STATUS</div></div>` +
-    AIRPORTS.map((a) => `<div class="flap${open === a.code ? " open" : ""}" data-code="${a.code}" role="button" tabindex="0"><div class="flap-inner"><div class="face front-face">${front(a)}</div><div class="face back-face">${detail(a)}</div></div></div>`).join("");
-  document.getElementById("cards").innerHTML = AIRPORTS.map((a) => `<div class="card${open === a.code ? " open" : ""}" data-code="${a.code}" role="button" tabindex="0"><div class="flip-face"><div class="face">${cardFront(a)}</div><div class="face back">${cardBack(a)}</div></div></div>`).join("");
+    AIRPORTS.map((a) => `<div class="flap${open.has(a.code) ? " open" : ""}" data-code="${a.code}" role="button" tabindex="0"><div class="flap-inner"><div class="face front-face">${front(a)}</div><div class="face back-face">${detail(a)}</div></div></div>`).join("");
+  document.getElementById("cards").innerHTML = AIRPORTS.map((a) => `<div class="card${open.has(a.code) ? " open" : ""}" data-code="${a.code}" role="button" tabindex="0"><div class="flip-face"><div class="face">${cardFront(a)}</div><div class="face back">${cardBack(a)}</div></div></div>`).join("");
 }
 function flip(box) {
   if (!box) return;
   const code = box.dataset.code;
-  const next = open === code ? null : code;
-  if (open && open !== code) {
-    document.querySelectorAll('[data-code="' + open + '"]').forEach((other) => other.classList.remove("open"));
-  }
-  open = next;
-  box.classList.toggle("open", open === code);
+  if (open.has(code)) open.delete(code);
+  else open.add(code);
+  document.querySelectorAll('[data-code="' + code + '"]').forEach((el) => el.classList.toggle("open", open.has(code)));
 }
 document.getElementById("board").addEventListener("click", (e) => {
   const flap = e.target.closest(".flap");
