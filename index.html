@@ -22,29 +22,34 @@
   .meta strong { color: var(--fg); font-weight: 500; }
   .refresh { height: 28px; margin-left: auto; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--fg); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
   .refresh:disabled { opacity: 0.6; cursor: default; }
-  .board { --board-cols: 42px minmax(0, 1.55fr) 62px minmax(0, 1fr) 88px 68px 86px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .board { --board-cols: 42px minmax(0, 1.55fr) 62px minmax(0, 1fr) 88px 68px 86px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
   .cols, .front {
     display: grid; grid-template-columns: var(--board-cols);
     column-gap: 12px; align-items: center; padding: 0 16px;
   }
-  .cols { height: 36px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; color: var(--muted); }
-  .flap { height: 48px; border-bottom: 1px solid var(--line); perspective: 900px; overflow: hidden; background: var(--surface); }
-  .flap:last-child { border-bottom: 0; }
-  .flap-inner { display: block; width: 100%; height: 48px; border: 0; padding: 0; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; transform-origin: top center; backface-visibility: hidden; transition: transform 170ms cubic-bezier(.4,0,1,1); }
-  .flap.out .flap-inner, .card.out .flip-face { transform: rotateX(-90deg); }
-  .flap.hold .flap-inner, .card.hold .flip-face { transform: rotateX(90deg); transition: none; }
-  .flap.in .flap-inner, .card.in .flip-face { transform: rotateX(0deg); transition: transform 280ms cubic-bezier(.16,1,.3,1); }
+  .cols { height: 36px; background: var(--surface-2); border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; color: var(--muted); }
+  .flap { height: 48px; border-bottom: 1px solid var(--line); perspective: 800px; background: var(--surface); cursor: pointer; }
+  .flap:last-child { border-bottom: 0; border-radius: 0 0 10px 10px; }
+  .flap-inner { position: relative; display: block; width: 100%; height: 48px; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(.45, .05, .2, 1); }
+  .flap.open .flap-inner { transform: rotateX(180deg); }
+  .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--surface); }
+  .front-face { transform: translateZ(1px); }
+  .back-face { transform: rotateX(180deg) translateZ(1px); }
+  .flap:last-child .face { border-radius: 0 0 10px 10px; }
   .front { height: 48px; width: 100%; }
-  .back-line { grid-column: 2 / 7; display: grid; grid-template-columns: 58px minmax(0, 1.05fr) minmax(0, 1.35fr) minmax(0, 1fr); column-gap: 14px; align-items: center; min-width: 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
-  .back-line span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .flap:not(.out):not(.hold):not(.in):hover .front,
-  .card:not(.out):not(.hold):not(.in):hover { background: #262a33; box-shadow: inset 3px 0 0 var(--amber); }
+  .back .wind { grid-column: 2; display: flex; align-items: center; gap: 8px; min-width: 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
+  .back .wind .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .back .code { grid-column: 3; }
+  .back .arr, .back .dep { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
+  .back .arr { grid-column: 4; }
+  .back .dep { grid-column: 5 / 7; text-align: right; padding-right: 10px; }
+  .back .status-cell { grid-column: 7; }
+  .flap:hover .face { background: #262a33; box-shadow: inset 3px 0 0 var(--amber); }
   .rank, .code, .num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
   .rank { color: var(--amber); font-size: 13px; }
   .airport { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; min-width: 0; }
   .airport .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .delay { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--peak); background: rgba(226, 91, 91, 0.16); color: var(--peak); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
-  .back-line .delay { overflow: visible; }
   .code { font-size: 13px; letter-spacing: 0.08em; }
   .city { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .num { text-align: right; font-size: 14px; }
@@ -110,19 +115,26 @@
     .ends > div { white-space: normal; }
   }
   .cards { display: none; }
-  .flip-face { transform-origin: top center; backface-visibility: hidden; transition: transform 170ms cubic-bezier(.4,0,1,1); }
+  @media (prefers-reduced-motion: reduce) {
+    .flap-inner, .card .flip-face { transition: none; }
+  }
   @media (max-width: 760px) {
     .desktop { display: none; }
     .cards { display: grid; gap: 8px; }
     .mast { flex-direction: column; align-items: flex-start; }
-    .card { display: block; width: 100%; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; perspective: 900px; }
-    .flip-face { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-rows: 22px 18px 22px; gap: 4px 10px; align-items: center; height: 88px; padding: 12px; }
+    .card { display: block; width: 100%; height: 90px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; perspective: 800px; }
+    .card .flip-face { position: relative; display: block; height: 88px; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(.45, .05, .2, 1); }
+    .card.open .flip-face { transform: rotateX(180deg); }
+    .card .face { position: absolute; inset: 0; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-rows: 22px 18px 22px; gap: 4px 10px; align-items: center; height: 88px; padding: 12px; backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--surface); border-radius: 8px; }
+    .card .face.back { transform: rotateX(180deg); }
+    .card:hover .face { background: #262a33; box-shadow: inset 3px 0 0 var(--amber); }
     .card .airport { grid-column: 2; grid-row: 1; }
     .card .code { color: var(--muted); font-size: 12px; grid-column: 2; grid-row: 2; }
     .card .pill { grid-column: 3; grid-row: 1; }
     .card .stats { grid-column: 1 / -1; grid-row: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 0; font-size: 12px; color: var(--muted); }
     .card .stats b { color: var(--fg); font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 500; }
     .card .stats span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card .stats span:last-child { text-align: right; }
   }
 </style>
 </head>
@@ -166,7 +178,7 @@ const label = (s) => s === "normal" ? "NORMAL" : s.toUpperCase();
 let open = null;
 function delayTag(a){ return a.delayed ? '<span class="delay">DELAYED</span>' : ''; }
 function detail(a) {
-  return `<div class="front"><div class="rank">${a.rank}</div><div class="back-line"><span class="code">${a.code}</span><span>${a.wind}</span><span>ARR ${a.arrive}</span><span>DEP ${a.depart}</span>${delayTag(a)}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
+  return `<div class="front back"><div class="rank">${a.rank}</div><div class="wind"><span class="nm">${a.wind}</span>${delayTag(a)}</div><div class="code">${a.code}</div><div class="arr">ARR ${a.arrive}</div><div class="dep">DEP ${a.depart}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
 }
 function front(a) {
   return `<div class="front"><div class="rank">${a.rank}</div><div class="airport"><span class="nm">${a.name}</span>${delayTag(a)}</div><div class="code">${a.code}</div><div class="city">${a.city}</div><div class="num">${a.daily}</div><div class="num">${a.density}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
@@ -180,67 +192,18 @@ function cardBack(a) {
 function render() {
   document.getElementById("board").innerHTML =
     `<div class="cols"><div>RNK</div><div>AIRPORT</div><div>CODE</div><div>CITY</div><div class="num">DAILY</div><div class="num">NEAR</div><div class="status-cell">STATUS</div></div>` +
-    AIRPORTS.map((a) => `<div class="flap" data-code="${a.code}"><button type="button" class="flap-inner">${open === a.code ? detail(a) : front(a)}</button></div>`).join("");
-  document.getElementById("cards").innerHTML = AIRPORTS.map((a) => `<button type="button" class="card" data-code="${a.code}"><span class="flip-face">${open === a.code ? cardBack(a) : cardFront(a)}</span></button>`).join("");
-}
-function faceOf(box) {
-  return box.querySelector(".flap-inner, .flip-face");
-}
-function paint(box, code) {
-  const a = AIRPORTS.find((x) => x.code === code);
-  const face = faceOf(box);
-  face.innerHTML = open === code ? (box.classList.contains("card") ? cardBack(a) : detail(a)) : (box.classList.contains("card") ? cardFront(a) : front(a));
+    AIRPORTS.map((a) => `<div class="flap${open === a.code ? " open" : ""}" data-code="${a.code}" role="button" tabindex="0"><div class="flap-inner"><div class="face front-face">${front(a)}</div><div class="face back-face">${detail(a)}</div></div></div>`).join("");
+  document.getElementById("cards").innerHTML = AIRPORTS.map((a) => `<div class="card${open === a.code ? " open" : ""}" data-code="${a.code}" role="button" tabindex="0"><div class="flip-face"><div class="face">${cardFront(a)}</div><div class="face back">${cardBack(a)}</div></div></div>`).join("");
 }
 function flip(box) {
-  if (!box || box.dataset.busy === "1") return;
+  if (!box) return;
   const code = box.dataset.code;
+  const next = open === code ? null : code;
   if (open && open !== code) {
-    const prev = open;
-    open = null;
-    document.querySelectorAll('[data-code="' + prev + '"]').forEach((other) => {
-      other.classList.remove("out", "hold", "in");
-      other.dataset.busy = "0";
-      paint(other, prev);
-    });
+    document.querySelectorAll('[data-code="' + open + '"]').forEach((other) => other.classList.remove("open"));
   }
-  box.dataset.busy = "1";
-  const face = faceOf(box);
-  const finish = (next) => {
-    box.classList.remove("out", "hold", "in");
-    if (next) box.classList.add(next);
-  };
-  const arm = (fn) => {
-    const timer = setTimeout(fn, 420);
-    const onEnd = (event) => {
-      if (event.propertyName !== "transform" || event.target !== face) return;
-      clearTimeout(timer);
-      face.removeEventListener("transitionend", onEnd);
-      fn();
-    };
-    face.addEventListener("transitionend", onEnd);
-  };
-  arm(() => {
-    if (!box.classList.contains("out")) return;
-    open = open === code ? null : code;
-    document.querySelectorAll('[data-code="' + code + '"]').forEach((other) => {
-      if (other !== box) {
-        other.classList.remove("out", "hold", "in");
-        other.dataset.busy = "0";
-        paint(other, code);
-      }
-    });
-    paint(box, code);
-    finish("hold");
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      finish("in");
-      arm(() => {
-        if (!box.classList.contains("in")) return;
-        finish("");
-        box.dataset.busy = "0";
-      });
-    }));
-  });
-  finish("out");
+  open = next;
+  box.classList.toggle("open", open === code);
 }
 document.getElementById("board").addEventListener("click", (e) => {
   const flap = e.target.closest(".flap");
@@ -249,6 +212,13 @@ document.getElementById("board").addEventListener("click", (e) => {
 document.getElementById("cards").addEventListener("click", (e) => {
   const card = e.target.closest(".card");
   if (card) flip(card);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const flap = e.target.closest && e.target.closest(".flap, .card");
+  if (!flap) return;
+  e.preventDefault();
+  flip(flap);
 });
 const AIRLINES = {UAL:"United Airlines",AAL:"American Airlines",DAL:"Delta Air Lines",SWA:"Southwest Airlines",ASA:"Alaska Airlines",JBU:"JetBlue",FFT:"Frontier",NKS:"Spirit",AAY:"Allegiant",HAL:"Hawaiian",ACA:"Air Canada",WJA:"WestJet",ROU:"Air Canada Rouge",JZA:"Jazz",SKW:"SkyWest",RPA:"Republic",ASH:"Mesa",ENY:"Envoy",EDV:"Endeavor",JIA:"PSA",GJS:"GoJet",QXE:"Horizon",SCX:"Sun Country",MXY:"Breeze",VXP:"Avelo",POE:"Porter",BAW:"British Airways",AFR:"Air France",KLM:"KLM",DLH:"Lufthansa",UAE:"Emirates",KAL:"Korean Air",CPA:"Cathay Pacific",AUA:"Austrian",VIR:"Virgin Atlantic",UPS:"UPS",FDX:"FedEx",EJA:"NetJets",ITY:"ITA Airways",VTE:"Contour Airlines",VOI:"Volaris",CMP:"Copa Airlines",CAO:"Air China Cargo",ANA:"All Nippon Airways",JSX:"JSX",IBE:"Iberia",CKS:"Kalitta Air",CSN:"China Southern",LYM:"Key Lime Air",EVA:"EVA Air",AJT:"Amerijet",FBU:"French Bee",LNE:"LATAM Ecuador",LXJ:"Flexjet",MTN:"Mountain Air Cargo",KOW:"Baker Aviation",LAN:"LATAM",LVL:"LEVEL",TXG:"7 Air",PDT:"Piedmont Airlines",WSN:"Advanced Air",FFF:"Frontier",VHO:"Qantas"};
 const MARK = {UAL:["UA","ua"],AAL:["AA","aa"],DAL:["DL","dl"],SWA:["WN","wn"],ASA:["AS","as"],JBU:["B6","b6"],FFT:["F9","f9"],NKS:["NK","nk"],AAY:["G4","g4"],HAL:["HA","ha"],ACA:["AC","ac"],WJA:["WS","ws"],SKW:["OO","oo"],RPA:["YX","yx"],EDV:["9E","e9"],ENY:["MQ","mq"],JIA:["OH","oh"],QXE:["QX","qx"],UPS:["5X","fx5"],FDX:["FX","fx"],BAW:["BA","ba"],AFR:["AF","af"],KLM:["KL","kl"],DLH:["LH","lh"],UAE:["EK","ek"],KAL:["KE","ke"],CPA:["CX","cx"],AUA:["OS","os"],VIR:["VS","vs"],POE:["PD","pd"],SCX:["SY","sy"],EJA:["NJ","nj"],ITY:["AZ","az"],VTE:["LF","lf"],VOI:["Y4","y4"],CMP:["CM","cm"],CAO:["CA","ca"],ANA:["NH","nh"],JSX:["XE","jsx"],IBE:["IB","ib"],CKS:["K4","k4"],GJS:["G7","g7"],CSN:["CZ","cz"],LYM:["KG","kg"],EVA:["BR","br"],AJT:["M6","m6"],FBU:["BF","bf"],LNE:["XL","xl"],LXJ:["LX","lx"],MTN:["MT","mt"],KOW:["KO","ko"],LAN:["LA","la"],LVL:["LL","ll"],TXG:["7A","a7"],PDT:["PT","pt"],WSN:["AN","an"],FFF:["F9","f9"],VHO:["QF","qf"],XE:["XE","xe"],CYO:["CY","cy"],TWY:["TW","tw"],MVJ:["MV","mv"],CBT:["CB","cb"],PIN:["PN","pn"],PXG:["PX","px"],NEW:["NE","ne"]};
