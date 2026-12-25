@@ -413,12 +413,7 @@ function miles(aLat, aLon, bLat, bLon){
 }
 async function liveFeed(a){
   const url = "https://api.adsb.lol/v2/lat/" + a.lat + "/lon/" + a.lon + "/dist/25";
-  const pull = () => fetch("https://proxy.cors.dev/?" + url);
-  let res = await pull();
-  if (res.status === 429) {
-    await new Promise((r) => setTimeout(r, 1200));
-    res = await pull();
-  }
+  const res = await fetch("https://proxy.cors.dev/?" + url);
   if (res.status === 429) throw new Error("limit");
   if (!res.ok) throw new Error("fail");
   return res.json();
@@ -435,7 +430,7 @@ async function manualRefresh(){
       const data = await liveFeed(a);
       const now = typeof data.now === "number" ? (data.now < 1e12 ? data.now * 1000 : data.now) : Date.now();
       pulled.push({ airport: a, ac: Array.isArray(data.ac) ? data.ac : [], now });
-      await new Promise((r) => setTimeout(r, 350));
+      await new Promise((r) => setTimeout(r, 800));
     }
     const byHex = new Map();
     for (const row of pulled) {
@@ -455,9 +450,10 @@ async function manualRefresh(){
     });
     note.textContent = "Live snapshot updated.";
   } catch (e) {
+    await refreshSnap();
     note.textContent = e && e.message === "limit"
-      ? "The live feed is limiting extra pulls. The last snapshot is still showing."
-      : "Couldn't pull a live count. The last snapshot is still showing.";
+      ? "Live pull is limited right now. Showing the latest saved snapshot."
+      : "Couldn't pull a live count. Showing the latest saved snapshot.";
   }
   button.disabled = false;
   button.textContent = "Refresh";
