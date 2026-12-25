@@ -55,6 +55,14 @@ for (const row of pulled) {
   }
 }
 
+const fs = await import("node:fs/promises");
+let previous = {};
+try {
+  previous = JSON.parse(await fs.readFile(new URL("../snapshot.json", import.meta.url), "utf8"));
+} catch {
+  previous = {};
+}
+
 async function delayCodes() {
   const wanted = new Set(AIRPORTS.map((a) => a.code));
   const res = await fetch("https://nasstatus.faa.gov/api/airport-status-information", { headers: { accept: "application/xml" } });
@@ -76,19 +84,52 @@ try {
   delays = await delayCodes();
 } catch (err) {
   console.error(String(err));
-  try {
-    delays = JSON.parse(await import("node:fs/promises").then((fs) => fs.readFile(new URL("../snapshot.json", import.meta.url), "utf8"))).delays || [];
-  } catch {
-    delays = [];
+  delays = previous.delays || [];
+}
+
+async function pullEmergencies() {
+  const fresh = previous.emergencyAt && Date.now() - previous.emergencyAt < 80 * 60 * 1000 && Array.isArray(previous.emergencies);
+  if (fresh) return { emergencies: previous.emergencies, emergencyAt: previous.emergencyAt };
+  const emergencies = [];
+  const seen = new Set();
+  for (const code of ["7700", "7600", "7500"]) {
+    const res = await fetch(`https://api.adsb.lol/v2/squawk/${code}`, { headers: { accept: "application/json" } });
+    if (!res.ok) throw new Error(`squawk ${code} ${res.status}`);
+    const data = await res.json();
+    for (const ac of data.ac || []) {
+      if (!ac.hex || seen.has(ac.hex)) continue;
+      seen.add(ac.hex);
+      const flight = (ac.flight || "").trim().toUpperCase();
+      emergencies.push({
+        hex: String(ac.hex).toLowerCase(),
+        flight: flight || (ac.r || "").trim().toUpperCase() || String(ac.hex).toLowerCase(),
+        type: (ac.t || "").trim(),
+        alt: ac.alt_baro === "ground" || typeof ac.alt_baro !== "number" ? "ground" : ac.alt_baro,
+        squawk: code,
+        lat: typeof ac.lat === "number" ? Math.round(ac.lat * 100) / 100 : null,
+        lon: typeof ac.lon === "number" ? Math.round(ac.lon * 100) / 100 : null,
+      });
+    }
+    await new Promise((r) => setTimeout(r, 400));
   }
+  return { emergencies, emergencyAt: Date.now() };
+}
+
+let emergency = { emergencies: previous.emergencies || [], emergencyAt: previous.emergencyAt || 0 };
+try {
+  emergency = await pullEmergencies();
+} catch (err) {
+  console.error(String(err));
 }
 
 const snapshot = {
   taken: Math.max(...pulled.map((row) => row.now)),
   rows: pulled.map((row) => ({ code: row.airport.code, density: row.ac.length })),
   delays,
+  emergencies: emergency.emergencies,
+  emergencyAt: emergency.emergencyAt,
   flights: [...byHex.values()].map(({ dist, ...plane }) => plane),
 };
 
-await import("node:fs/promises").then((fs) => fs.writeFile(new URL("../snapshot.json", import.meta.url), JSON.stringify(snapshot)));
-console.log(`wrote ${snapshot.flights.length} flights at ${new Date(snapshot.taken).toISOString()}`);
+await fs.writeFile(new URL("../snapshot.json", import.meta.url), JSON.stringify(snapshot));
+console.log(`wrote ${snapshot.flights.length} flights, ${snapshot.emergencies.length} emergency at ${new Date(snapshot.taken).toISOString()}`);
