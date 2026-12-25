@@ -47,15 +47,15 @@
   .flap:hover .face { background: #262a33; box-shadow: inset 3px 0 0 var(--amber); }
   .rank, .code, .num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
   .rank { color: var(--amber); font-size: 13px; }
-  .airport { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; min-width: 0; }
-  .airport .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .delay { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--peak); background: rgba(226, 91, 91, 0.16); color: var(--peak); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
-  .gust { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--amber); background: rgba(232, 184, 74, 0.16); color: var(--amber); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
+  .airport { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 400; min-width: 0; }
+  .airport .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
+  .delay { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--peak); background: rgba(226, 91, 91, 0.16); color: var(--peak); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 400; letter-spacing: 0.04em; }
+  .gust { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--amber); background: rgba(232, 184, 74, 0.16); color: var(--amber); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 400; letter-spacing: 0.04em; }
   .code { font-size: 13px; letter-spacing: 0.08em; }
   .city { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .num { text-align: right; font-size: 14px; }
   .status-cell { display: flex; justify-content: flex-end; }
-  .pill { display: inline-flex; align-items: center; justify-content: center; height: 22px; width: 72px; border-radius: 4px; border: 1px solid transparent; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.1em; }
+  .pill { display: inline-flex; align-items: center; justify-content: center; height: 22px; width: 72px; border-radius: 4px; border: 1px solid transparent; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 400; letter-spacing: 0.04em; }
   .pill.peak { color: var(--peak); border-color: var(--peak); background: rgba(226, 91, 91, 0.14); }
   .pill.busy { color: var(--busy); border-color: var(--busy); background: rgba(227, 154, 60, 0.14); }
   .pill.normal { color: var(--ok); border-color: var(--ok); background: rgba(61, 190, 122, 0.14); }
@@ -68,7 +68,7 @@
   .search button:disabled { opacity: 0.6; }
   .search-note { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
   .hits { margin-bottom: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .hit { display: grid; grid-template-columns: 78px minmax(0, 1.1fr) minmax(0, 1.3fr) 96px minmax(0, 1.4fr) 48px; column-gap: 12px; align-items: center; min-height: 44px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; }
+  .hit { display: grid; grid-template-columns: 78px minmax(0, 1.1fr) minmax(0, 1.3fr) 96px minmax(0, 1.4fr) 48px; column-gap: 12px; align-items: center; min-height: 44px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 400; }
   .hit > div { min-width: 0; overflow-wrap: anywhere; }
   .hit .alt { text-align: left; white-space: nowrap; font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
   .airline { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -250,35 +250,32 @@ async function enrich(p){
   const craft = craftRes && craftRes.response && craftRes.response.aircraft;
   if (craft) aircraft = [craft.manufacturer, craft.type].filter(Boolean).join(" ") || aircraft;
   const mark = MARK[p.flight.slice(0,3)] || MARK[p.flight.slice(0,2)] || [p.flight.slice(0,2), "xx"];
-  return {flight, airline, aircraft, alt: altText(p.alt), near: p.airport, mark: mark[0], cls: mark[1], departCode: departCode || "", departCity: departCity || "", arriveCode: arriveCode || "", arriveCity: arriveCity || "", out: minutesOut(p, destLat, destLon)};
+  return {flight, airline, aircraft, alt: altText(p.alt), near: p.airport, mark: mark[0], cls: mark[1], departCode: departCode || "", departCity: departCity || "", arriveCode: arriveCode || "", arriveCity: arriveCity || "", eta: clockPst(await arrivalTime(p.flight))};
 }
-async function livePlane(flight){
+const etaCache = new Map();
+async function arrivalTime(callsign){
+  if (etaCache.has(callsign)) return etaCache.get(callsign);
   try {
-    const res = await fetch("https://proxy.cors.dev/?https://api.adsb.lol/v2/callsign/" + encodeURIComponent(flight));
-    if (!res.ok) return null;
+    const res = await fetch("https://api.freeflightmap.com/v1/routes/" + encodeURIComponent(callsign));
+    if (!res.ok) { etaCache.set(callsign, ""); return ""; }
     const data = await res.json();
-    const ac = (data.ac || []).find((row) => typeof row.lat === "number" && typeof row.gs === "number");
-    if (!ac) return null;
-    return {
-      lat: ac.lat,
-      lon: ac.lon,
-      gs: ac.gs,
-      alt: ac.alt_baro === "ground" || typeof ac.alt_baro !== "number" ? "ground" : ac.alt_baro
-    };
+    const iso = (data.current && data.current.estimatedArrival) || ((data.upcoming || [])[0] && data.upcoming[0].estimatedArrival) || "";
+    etaCache.set(callsign, iso || "");
+    return iso || "";
   } catch (e) {
-    return null;
+    etaCache.set(callsign, "");
+    return "";
   }
 }
-function minutesOut(p, destLat, destLon){
-  if (p.alt === "ground" || !(Number(p.gs) >= 40)) return "—";
-  if (typeof p.lat !== "number" || typeof p.lon !== "number" || typeof destLat !== "number" || typeof destLon !== "number") return "—";
-  const nm = miles(p.lat, p.lon, destLat, destLon) * 0.868976;
-  const min = Math.round((nm / Number(p.gs)) * 60);
-  if (min < 1) return "<1 min";
-  if (min < 60) return min + " min";
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return m ? h + "h " + m + "m" : h + "h";
+function clockPst(iso){
+  const ms = Date.parse(iso || "");
+  if (!Number.isFinite(ms)) return "—";
+  const d = new Date(ms - 8 * 60 * 60 * 1000);
+  let h = d.getUTCHours();
+  const m = String(d.getUTCMinutes()).padStart(2, "0");
+  const ap = h >= 12 ? "PM" : "AM";
+  h = h % 12 || 12;
+  return h + ":" + m + " " + ap;
 }
 function whereText(p){
   if (typeof p.lat !== "number" || typeof p.lon !== "number") return "position unknown";
@@ -299,7 +296,7 @@ function hitTable(rows){
       const tail = h.squawk
         ? '<div class="code"><span class="k">SQK</span><span class="sq">'+esc(h.squawk)+'</span><span class="where">'+esc(h.where)+'</span></div>'
         : '<div class="code"><span class="k">NEAR</span>'+esc(h.near)+'</div>';
-      return '<div class="hit"><div class="code"><span class="k">FLT</span>'+esc(h.flight)+'</div><div class="airline"><span class="k">AIRLINE</span><span class="mark mark-'+esc(h.cls)+'">'+esc(h.mark)+'</span><span>'+esc(h.airline)+'</span></div><div><span class="k">AIRCRAFT</span>'+esc(h.aircraft)+'</div><div class="alt"><span class="k">ALT</span>'+esc(h.alt)+'</div><div class="ends"><div><span class="k">DEP</span><span class="end-k">DEP</span>'+(h.departCode?'<span class="end-code">'+esc(h.departCode)+'</span>':'')+'<span>'+esc(h.departCity || (h.departCode ? "" : "—"))+'</span></div><div><span class="k">ARR</span><span class="end-k">ARR</span>'+(h.arriveCode?'<span class="end-code">'+esc(h.arriveCode)+'</span>':'')+'<span>'+esc(h.arriveCity || (h.arriveCode ? "" : "—"))+'</span></div><div title="Straight line at the current speed"><span class="k">OUT</span><span class="end-k">OUT</span><span>'+esc(h.out || "—")+'</span></div></div>'+tail+'</div>';
+      return '<div class="hit"><div class="code"><span class="k">FLT</span>'+esc(h.flight)+'</div><div class="airline"><span class="k">AIRLINE</span><span class="mark mark-'+esc(h.cls)+'">'+esc(h.mark)+'</span><span>'+esc(h.airline)+'</span></div><div><span class="k">AIRCRAFT</span>'+esc(h.aircraft)+'</div><div class="alt"><span class="k">ALT</span>'+esc(h.alt)+'</div><div class="ends"><div><span class="k">DEP</span><span class="end-k">DEP</span>'+(h.departCode?'<span class="end-code">'+esc(h.departCode)+'</span>':'')+'<span>'+esc(h.departCity || (h.departCode ? "" : "—"))+'</span></div><div><span class="k">ARR</span><span class="end-k">ARR</span>'+(h.arriveCode?'<span class="end-code">'+esc(h.arriveCode)+'</span>':'')+'<span>'+esc(h.arriveCity || (h.arriveCode ? "" : "—"))+'</span></div><div><span class="k">ETA</span><span class="end-k">ETA</span><span>'+esc(h.eta || "—")+'</span></div></div>'+tail+'</div>';
     }).join("");
 }
 document.getElementById("search").addEventListener("submit", async (event) => {
@@ -342,12 +339,7 @@ document.getElementById("search").addEventListener("submit", async (event) => {
   let rows;
   try {
     rows = await Promise.all(shown.map(async (p) => {
-      let plane = p;
-      if (!em && p.flight === wanted) {
-        const live = await livePlane(p.flight);
-        if (live) plane = Object.assign({}, p, live);
-      }
-      const row = await enrich(plane);
+      const row = await enrich(p);
       if (p.squawk) { row.squawk = p.squawk; row.where = whereText(p); }
       return row;
     }));
