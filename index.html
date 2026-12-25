@@ -56,8 +56,9 @@
   .search button:disabled { opacity: 0.6; }
   .search-note { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
   .hits { margin-bottom: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .hit { display: grid; grid-template-columns: 78px minmax(0, 1.1fr) minmax(0, 1.3fr) 88px minmax(0, 1.4fr) 48px; column-gap: 12px; align-items: center; min-height: 44px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; }
+  .hit { display: grid; grid-template-columns: 78px minmax(0, 1.1fr) minmax(0, 1.3fr) 96px minmax(0, 1.4fr) 48px; column-gap: 12px; align-items: center; min-height: 44px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; }
   .hit > div { min-width: 0; overflow-wrap: anywhere; }
+  .hit .alt { text-align: left; white-space: nowrap; font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
   .airline { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .ends { display: grid; gap: 2px; min-width: 0; }
   .ends > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -309,7 +310,7 @@ document.getElementById("search").addEventListener("submit", async (event) => {
   note.textContent = (shown.length === hits.length ? hits.length+" flight"+(hits.length===1?"":"s") : shown.length+" of "+hits.length+" flights") + " on this snapshot";
   box.hidden = false;
   box.innerHTML = '<div class="hit head"><div>FLT</div><div>AIRLINE</div><div>AIRCRAFT</div><div>ALT</div><div></div><div>NEAR</div></div>' +
-    rows.map((h) => '<div class="hit"><div class="code"><span class="k">FLT</span>'+esc(h.flight)+'</div><div class="airline"><span class="k">AIRLINE</span><span class="mark mark-'+esc(h.cls)+'">'+esc(h.mark)+'</span><span>'+esc(h.airline)+'</span></div><div><span class="k">AIRCRAFT</span>'+esc(h.aircraft)+'</div><div class="num"><span class="k">ALT</span>'+esc(h.alt)+'</div><div class="ends"><div><span class="k">DEP</span><span class="end-k">DEP</span>'+(h.departCode?'<span class="end-code">'+esc(h.departCode)+'</span>':'')+'<span>'+esc(h.departCity || (h.departCode ? "" : "—"))+'</span></div><div><span class="k">ARR</span><span class="end-k">ARR</span>'+(h.arriveCode?'<span class="end-code">'+esc(h.arriveCode)+'</span>':'')+'<span>'+esc(h.arriveCity || (h.arriveCode ? "" : "—"))+'</span></div></div><div class="code"><span class="k">NEAR</span>'+esc(h.near)+'</div></div>').join("");
+    rows.map((h) => '<div class="hit"><div class="code"><span class="k">FLT</span>'+esc(h.flight)+'</div><div class="airline"><span class="k">AIRLINE</span><span class="mark mark-'+esc(h.cls)+'">'+esc(h.mark)+'</span><span>'+esc(h.airline)+'</span></div><div><span class="k">AIRCRAFT</span>'+esc(h.aircraft)+'</div><div class="alt"><span class="k">ALT</span>'+esc(h.alt)+'</div><div class="ends"><div><span class="k">DEP</span><span class="end-k">DEP</span>'+(h.departCode?'<span class="end-code">'+esc(h.departCode)+'</span>':'')+'<span>'+esc(h.departCity || (h.departCode ? "" : "—"))+'</span></div><div><span class="k">ARR</span><span class="end-k">ARR</span>'+(h.arriveCode?'<span class="end-code">'+esc(h.arriveCode)+'</span>':'')+'<span>'+esc(h.arriveCity || (h.arriveCode ? "" : "—"))+'</span></div></div><div class="code"><span class="k">NEAR</span>'+esc(h.near)+'</div></div>').join("");
 });
 render();
 </script>
