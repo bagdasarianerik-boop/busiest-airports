@@ -59,6 +59,11 @@
   .hit { display: grid; grid-template-columns: 78px minmax(0, 1.1fr) minmax(0, 1.3fr) 88px minmax(0, 1.4fr) 48px; column-gap: 12px; align-items: center; min-height: 44px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; }
   .hit > div { min-width: 0; overflow-wrap: anywhere; }
   .airline { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .ends { display: grid; gap: 2px; min-width: 0; }
+  .ends > div { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .end-k { display: inline-block; width: 32px; margin-right: 6px; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.08em; }
+  .end-code { margin-right: 6px; font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.04em; }
+
   .mark { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: none; border-radius: 4px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 9px; font-weight: 600; background: var(--surface-2); color: var(--fg); }
   .mark-ua { background:#002244; color:#e4c98a; } .mark-aa { background:#0078c8; color:#fff; }
   .mark-dl { background:#9b1b30; color:#fff; } .mark-wn { background:#304cb2; color:#ffd100; }
@@ -83,6 +88,8 @@
     .hit { grid-template-columns: 1fr; gap: 4px; padding: 12px; }
     .hit.head { display: none; }
     .k { display: inline-block; width: 72px; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; }
+    .end-k { display: none; }
+    .ends > div { white-space: normal; }
   }
   .cards { display: none; }
   .flip-face { transform-origin: top center; backface-visibility: hidden; transition: transform 170ms cubic-bezier(.4,0,1,1); }
@@ -231,7 +238,7 @@ function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").repl
 function asCallsign(q){const c=q.toUpperCase().replace(/\s+/g,""); const m=c.match(/^([A-Z]{2})(\d{1,4}[A-Z]?)$/); return m && IATA[m[1]] ? IATA[m[1]]+m[2] : c;}
 function altText(alt){return alt==="ground" ? "GND" : Math.round(alt).toLocaleString("en-US")+" ft";}
 async function enrich(p){
-  let flight=p.flight, airline=AIRLINES[p.flight.slice(0,3)]||"—", aircraft=p.type||"—", route="—";
+  let flight=p.flight, airline=AIRLINES[p.flight.slice(0,3)]||"—", aircraft=p.type||"—", departCode="", departCity="", arriveCode="", arriveCity="";
   const [routeRes, craftRes] = await Promise.all([
     fetch("https://api.adsbdb.com/v0/callsign/"+encodeURIComponent(p.flight)).then((r)=>r.ok?r.json():null).catch(()=>null),
     fetch("https://api.adsbdb.com/v0/aircraft/"+p.hex).then((r)=>r.ok?r.json():null).catch(()=>null)
@@ -240,14 +247,17 @@ async function enrich(p){
   if (fr) {
     if (fr.callsign_iata) flight = fr.callsign_iata;
     if (fr.airline && fr.airline.name) airline = fr.airline.name;
-    const a = fr.origin && fr.origin.municipality;
-    const b = fr.destination && fr.destination.municipality;
-    if (a && b) route = a+" – "+b;
+    const o = fr.origin || {};
+    const d = fr.destination || {};
+    departCode = (o.iata_code || "").trim();
+    departCity = (o.municipality || "").trim();
+    arriveCode = (d.iata_code || "").trim();
+    arriveCity = (d.municipality || "").trim();
   }
   const craft = craftRes && craftRes.response && craftRes.response.aircraft;
   if (craft) aircraft = [craft.manufacturer, craft.type].filter(Boolean).join(" ") || aircraft;
   const mark = MARK[p.flight.slice(0,3)] || [p.flight.slice(0,2), "xx"];
-  return {flight, airline, aircraft, route, alt: altText(p.alt), near: p.airport, mark: mark[0], cls: mark[1]};
+  return {flight, airline, aircraft, alt: altText(p.alt), near: p.airport, mark: mark[0], cls: mark[1], departCode: departCode || "", departCity: departCity || "", arriveCode: arriveCode || "", arriveCity: arriveCity || ""};
 }
 document.getElementById("search").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -287,8 +297,8 @@ document.getElementById("search").addEventListener("submit", async (event) => {
   button.textContent = "Search";
   note.textContent = (shown.length === hits.length ? hits.length+" flight"+(hits.length===1?"":"s") : shown.length+" of "+hits.length+" flights") + " on this snapshot";
   box.hidden = false;
-  box.innerHTML = '<div class="hit head"><div>FLT</div><div>AIRLINE</div><div>AIRCRAFT</div><div>ALT</div><div>ROUTE</div><div>NEAR</div></div>' +
-    rows.map((h) => '<div class="hit"><div class="code"><span class="k">FLT</span>'+esc(h.flight)+'</div><div class="airline"><span class="k">AIRLINE</span><span class="mark mark-'+esc(h.cls)+'">'+esc(h.mark)+'</span><span>'+esc(h.airline)+'</span></div><div><span class="k">AIRCRAFT</span>'+esc(h.aircraft)+'</div><div class="num"><span class="k">ALT</span>'+esc(h.alt)+'</div><div><span class="k">ROUTE</span>'+esc(h.route)+'</div><div class="code"><span class="k">NEAR</span>'+esc(h.near)+'</div></div>').join("");
+  box.innerHTML = '<div class="hit head"><div>FLT</div><div>AIRLINE</div><div>AIRCRAFT</div><div>ALT</div><div></div><div>NEAR</div></div>' +
+    rows.map((h) => '<div class="hit"><div class="code"><span class="k">FLT</span>'+esc(h.flight)+'</div><div class="airline"><span class="k">AIRLINE</span><span class="mark mark-'+esc(h.cls)+'">'+esc(h.mark)+'</span><span>'+esc(h.airline)+'</span></div><div><span class="k">AIRCRAFT</span>'+esc(h.aircraft)+'</div><div class="num"><span class="k">ALT</span>'+esc(h.alt)+'</div><div class="ends"><div><span class="k">DEP</span><span class="end-k">DEP</span>'+(h.departCode?'<span class="end-code">'+esc(h.departCode)+'</span>':'')+'<span>'+esc(h.departCity || (h.departCode ? "" : "—"))+'</span></div><div><span class="k">ARR</span><span class="end-k">ARR</span>'+(h.arriveCode?'<span class="end-code">'+esc(h.arriveCode)+'</span>':'')+'<span>'+esc(h.arriveCity || (h.arriveCode ? "" : "—"))+'</span></div></div><div class="code"><span class="k">NEAR</span>'+esc(h.near)+'</div></div>').join("");
 });
 render();
 </script>
