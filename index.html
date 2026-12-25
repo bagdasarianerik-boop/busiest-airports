@@ -41,7 +41,10 @@
   .card:not(.out):not(.hold):not(.in):hover { background: #262a33; box-shadow: inset 3px 0 0 var(--amber); }
   .rank, .code, .num { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
   .rank { color: var(--amber); font-size: 13px; }
-  .airport { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .airport { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; min-width: 0; }
+  .airport .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .delay { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--peak); background: rgba(226, 91, 91, 0.16); color: var(--peak); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; font-weight: 600; letter-spacing: 0.08em; }
+  .back-line .delay { overflow: visible; }
   .code { font-size: 13px; letter-spacing: 0.08em; }
   .city { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .num { text-align: right; font-size: 14px; }
@@ -160,14 +163,15 @@ const AIRPORTS = [
 ];
 const label = (s) => s === "normal" ? "NORMAL" : s.toUpperCase();
 let open = null;
+function delayTag(a){ return a.delayed ? '<span class="delay">DELAYED</span>' : ''; }
 function detail(a) {
-  return `<div class="front"><div class="rank">${a.rank}</div><div class="back-line"><span class="code">${a.code}</span><span>${a.wind}</span><span>ARR ${a.arrive}</span><span>DEP ${a.depart}</span></div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
+  return `<div class="front"><div class="rank">${a.rank}</div><div class="back-line"><span class="code">${a.code}</span><span>${a.wind}</span><span>ARR ${a.arrive}</span><span>DEP ${a.depart}</span>${delayTag(a)}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
 }
 function front(a) {
-  return `<div class="front"><div class="rank">${a.rank}</div><div class="airport">${a.name}</div><div class="code">${a.code}</div><div class="city">${a.city}</div><div class="num">${a.daily}</div><div class="num">${a.density}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
+  return `<div class="front"><div class="rank">${a.rank}</div><div class="airport"><span class="nm">${a.name}</span>${delayTag(a)}</div><div class="code">${a.code}</div><div class="city">${a.city}</div><div class="num">${a.daily}</div><div class="num">${a.density}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
 }
 function cardFront(a) {
-  return `<div class="rank">${a.rank}</div><div class="airport">${a.name}</div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.code}</div><div class="stats"><span>Daily <b>${a.daily}</b></span><span>Nearby <b>${a.density}</b></span></div>`;
+  return `<div class="rank">${a.rank}</div><div class="airport"><span class="nm">${a.name}</span>${delayTag(a)}</div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.code}</div><div class="stats"><span>Daily <b>${a.daily}</b></span><span>Nearby <b>${a.density}</b></span></div>`;
 }
 function cardBack(a) {
   return `<div class="rank">${a.rank}</div><div class="airport">${a.wind}</div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">INFO ${a.info} ${a.obs}</div><div class="stats"><span>ARR <b>${a.arrive}</b></span><span>DEP <b>${a.depart}</b></span></div>`;
@@ -345,6 +349,10 @@ function applySnap(data){
     a.density = String(n);
     a.status = statusFor(Number(n));
   });
+  if (Array.isArray(data.delays)) {
+    const delayed = new Set(data.delays);
+    AIRPORTS.forEach((a) => { a.delayed = delayed.has(a.code); });
+  }
   AIRPORTS.sort((a, b) => Number(b.density) - Number(a.density));
   AIRPORTS.forEach((a, i) => { a.rank = String(i + 1).padStart(2, "0"); });
   if (typeof data.taken === "number") {

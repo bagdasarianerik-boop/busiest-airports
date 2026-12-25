@@ -55,9 +55,38 @@ for (const row of pulled) {
   }
 }
 
+async function delayCodes() {
+  const wanted = new Set(AIRPORTS.map((a) => a.code));
+  const res = await fetch("https://nasstatus.faa.gov/api/airport-status-information", { headers: { accept: "application/xml" } });
+  if (!res.ok) throw new Error(`faa ${res.status}`);
+  const xml = await res.text();
+  const found = new Set();
+  for (const block of xml.split("<Delay_type>").slice(1)) {
+    const name = (block.match(/<Name>([^<]*)<\/Name>/) || [])[1] || "";
+    if (/closure/i.test(name)) continue;
+    for (const match of block.matchAll(/<ARPT>\s*([A-Z]{3})\s*<\/ARPT>/g)) {
+      if (wanted.has(match[1])) found.add(match[1]);
+    }
+  }
+  return [...found];
+}
+
+let delays = [];
+try {
+  delays = await delayCodes();
+} catch (err) {
+  console.error(String(err));
+  try {
+    delays = JSON.parse(await import("node:fs/promises").then((fs) => fs.readFile(new URL("../snapshot.json", import.meta.url), "utf8"))).delays || [];
+  } catch {
+    delays = [];
+  }
+}
+
 const snapshot = {
   taken: Math.max(...pulled.map((row) => row.now)),
   rows: pulled.map((row) => ({ code: row.airport.code, density: row.ac.length })),
+  delays,
   flights: [...byHex.values()].map(({ dist, ...plane }) => plane),
 };
 
