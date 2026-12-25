@@ -160,7 +160,7 @@
   <section class="hits" id="hits" hidden></section>
   <section class="board desktop" id="board"></section>
   <section class="cards" id="cards"></section>
-  <p class="note">Nearby is aircraft within about 25 nm, on the ground and in the air. Search uses the latest saved snapshot. It refreshes about every 26 min. Refresh loads that snapshot again. Click a row to flip it.</p>
+  <p class="note">Nearby is aircraft within about 25 nm, on the ground and in the air. Search uses the latest snapshot. It refreshes about every 26 min. Refresh pulls a live count now. Click a row to flip it.</p>
 </main>
 <script>
 const AIRPORTS = [
@@ -364,23 +364,70 @@ async function refreshSnap(){
     applySnap(await res.json());
   } catch (e) {}
 }
+const POINTS = [
+  { code:"JFK", lat:40.6413, lon:-73.7781 },
+  { code:"EWR", lat:40.6895, lon:-74.1745 },
+  { code:"DFW", lat:32.8998, lon:-97.0403 },
+  { code:"LAX", lat:33.9416, lon:-118.4085 },
+  { code:"ORD", lat:41.9742, lon:-87.9073 },
+  { code:"DEN", lat:39.8561, lon:-104.6737 },
+  { code:"ATL", lat:33.6407, lon:-84.4277 },
+  { code:"MIA", lat:25.7959, lon:-80.287 },
+  { code:"CLT", lat:35.214, lon:-80.9431 }
+];
+function miles(aLat, aLon, bLat, bLon){
+  const dLat = ((bLat - aLat) * Math.PI) / 180;
+  const dLon = ((bLon - aLon) * Math.PI) / 180;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos((aLat * Math.PI) / 180) * Math.cos((bLat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * 3958.8 * Math.asin(Math.sqrt(s));
+}
+async function liveFeed(a){
+  const url = "https://api.adsb.lol/v2/lat/" + a.lat + "/lon/" + a.lon + "/dist/25";
+  const pull = () => fetch("https://proxy.cors.dev/?" + url);
+  let res = await pull();
+  if (res.status === 429) {
+    await new Promise((r) => setTimeout(r, 1200));
+    res = await pull();
+  }
+  if (res.status === 429) throw new Error("limit");
+  if (!res.ok) throw new Error("fail");
+  return res.json();
+}
 async function manualRefresh(){
   const button = document.getElementById("refresh");
   const note = document.getElementById("snote");
-  const before = shownTaken;
   button.disabled = true;
   button.textContent = "Refreshing";
-  note.textContent = "Checking for a newer snapshot…";
+  note.textContent = "Pulling a live count…";
   try {
-    const res = await fetch("https://raw.githubusercontent.com/bagdasarianerik-boop/busiest-airports/main/snapshot.json?t=" + Date.now());
-    if (!res.ok) throw new Error("fail");
-    const data = await res.json();
-    applySnap(data);
-    note.textContent = typeof data.taken === "number" && data.taken > before
-      ? "Snapshot updated."
-      : "Already on the latest snapshot. A new one is saved about every 30 min.";
+    const pulled = [];
+    for (const a of POINTS) {
+      const data = await liveFeed(a);
+      const now = typeof data.now === "number" ? (data.now < 1e12 ? data.now * 1000 : data.now) : Date.now();
+      pulled.push({ airport: a, ac: Array.isArray(data.ac) ? data.ac : [], now });
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    const byHex = new Map();
+    for (const row of pulled) {
+      for (const ac of row.ac) {
+        const flight = (ac.flight || "").trim().toUpperCase();
+        if (!flight || !ac.hex) continue;
+        const dist = typeof ac.lat === "number" && typeof ac.lon === "number" ? miles(ac.lat, ac.lon, row.airport.lat, row.airport.lon) : 25;
+        const prev = byHex.get(ac.hex);
+        if (prev && prev.dist <= dist) continue;
+        byHex.set(ac.hex, { hex: ac.hex.toLowerCase(), flight, type: (ac.t || "").trim(), alt: ac.alt_baro === "ground" || typeof ac.alt_baro !== "number" ? "ground" : ac.alt_baro, airport: row.airport.code, dist });
+      }
+    }
+    applySnap({
+      taken: Math.max(...pulled.map((row) => row.now)),
+      rows: pulled.map((row) => ({ code: row.airport.code, density: row.ac.length })),
+      flights: [...byHex.values()].map(({ dist, ...plane }) => plane)
+    });
+    note.textContent = "Live snapshot updated.";
   } catch (e) {
-    note.textContent = "Couldn't reach the snapshot. The last one is still showing.";
+    note.textContent = e && e.message === "limit"
+      ? "The live feed is limiting extra pulls. The last snapshot is still showing."
+      : "Couldn't pull a live count. The last snapshot is still showing.";
   }
   button.disabled = false;
   button.textContent = "Refresh";
