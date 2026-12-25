@@ -50,6 +50,9 @@ for (const row of pulled) {
       type: (ac.t || "").trim(),
       alt: ac.alt_baro === "ground" || typeof ac.alt_baro !== "number" ? "ground" : ac.alt_baro,
       airport: row.airport.code,
+      lat: typeof ac.lat === "number" ? Math.round(ac.lat * 1000) / 1000 : null,
+      lon: typeof ac.lon === "number" ? Math.round(ac.lon * 1000) / 1000 : null,
+      gs: typeof ac.gs === "number" ? Math.round(ac.gs) : null,
       dist,
     });
   }
@@ -108,6 +111,7 @@ async function pullEmergencies() {
         squawk: code,
         lat: typeof ac.lat === "number" ? Math.round(ac.lat * 100) / 100 : null,
         lon: typeof ac.lon === "number" ? Math.round(ac.lon * 100) / 100 : null,
+        gs: typeof ac.gs === "number" ? Math.round(ac.gs) : null,
       });
     }
     await new Promise((r) => setTimeout(r, 400));
