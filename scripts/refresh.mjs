@@ -8,6 +8,7 @@ const AIRPORTS = [
   { code: "ATL", lat: 33.6407, lon: -84.4277 },
   { code: "MIA", lat: 25.7959, lon: -80.287 },
   { code: "CLT", lat: 35.214, lon: -80.9431 },
+  { code: "YVR", lat: 49.1947, lon: -123.1792 },
 ];
 
 function miles(aLat, aLon, bLat, bLon) {

@@ -173,7 +173,8 @@ const AIRPORTS = [
   { rank:"06", name:"Hartsfield-Jackson", code:"ATL", city:"Atlanta", daily:"~1,470", density:"54", status:"busy", wind:"130° 10 kt", obs:"11:52Z", arrive:"8L / 9R / 10", depart:"8R / 9L", info:"I/W" },
   { rank:"07", name:"Miami International", code:"MIA", city:"Miami", daily:"~1,021", density:"39", status:"normal", wind:"140° 8 kt", obs:"04:53Z", arrive:"9", depart:"8R", info:"F/S" },
   { rank:"08", name:"Denver International", code:"DEN", city:"Denver", daily:"~1,701", density:"36", status:"normal", wind:"360° 12 kt", obs:"06:53Z", arrive:"34R / 35L / 35R", depart:"34L", info:"N/A" },
-  { rank:"09", name:"Charlotte Douglas", code:"CLT", city:"Charlotte", daily:"~1,118", density:"10", status:"normal", wind:"080° 6 kt", obs:"08:52Z", arrive:"19R / 19L / 18", depart:"19L / 18", info:"H/U" }
+  { rank:"09", name:"Charlotte Douglas", code:"CLT", city:"Charlotte", daily:"~1,118", density:"10", status:"normal", wind:"080° 6 kt", obs:"08:52Z", arrive:"19R / 19L / 18", depart:"19L / 18", info:"H/U" },
+  { rank:"10", name:"Vancouver Intl", code:"YVR", city:"Vancouver", daily:"~815", density:"3", status:"normal", wind:"130° 7 kt", obs:"05:42Z", arrive:"08L / 08R", depart:"08R", info:"—" }
 ];
 const label = (s) => s === "normal" ? "NORMAL" : s.toUpperCase();
 let open = new Set();
@@ -229,7 +230,7 @@ let EMERGENCIES = [];
 function asCallsign(q){const c=q.toUpperCase().replace(/\s+/g,""); const m=c.match(/^([A-Z]{2})(\d{1,4}[A-Z]?)$/); return m && IATA[m[1]] ? IATA[m[1]]+m[2] : c;}
 function altText(alt){return alt==="ground" ? "GND" : Math.round(alt).toLocaleString("en-US")+" ft";}
 async function enrich(p){
-  let flight=p.flight, airline=(AIRLINES[p.flight.slice(0,3)]||AIRLINES[p.flight.slice(0,2)]||"—"), aircraft=p.type||"—", departCode="", departCity="", arriveCode="", arriveCity="", destLat=null, destLon=null;
+  let flight=p.flight, airline=(AIRLINES[p.flight.slice(0,3)]||AIRLINES[p.flight.slice(0,2)]||"—"), aircraft=p.type||"—", departCode="", departCity="", arriveCode="", arriveCity="";
   const [routeRes, craftRes] = await Promise.all([
     fetch("https://api.adsbdb.com/v0/callsign/"+encodeURIComponent(p.flight)).then((r)=>r.ok?r.json():null).catch(()=>null),
     fetch("https://api.adsbdb.com/v0/aircraft/"+p.hex).then((r)=>r.ok?r.json():null).catch(()=>null)
@@ -244,38 +245,11 @@ async function enrich(p){
     departCity = (o.municipality || "").trim();
     arriveCode = (d.iata_code || "").trim();
     arriveCity = (d.municipality || "").trim();
-    destLat = typeof d.latitude === "number" ? d.latitude : null;
-    destLon = typeof d.longitude === "number" ? d.longitude : null;
   }
   const craft = craftRes && craftRes.response && craftRes.response.aircraft;
   if (craft) aircraft = [craft.manufacturer, craft.type].filter(Boolean).join(" ") || aircraft;
   const mark = MARK[p.flight.slice(0,3)] || MARK[p.flight.slice(0,2)] || [p.flight.slice(0,2), "xx"];
-  return {flight, airline, aircraft, alt: altText(p.alt), near: p.airport, mark: mark[0], cls: mark[1], departCode: departCode || "", departCity: departCity || "", arriveCode: arriveCode || "", arriveCity: arriveCity || "", eta: clockPst(await arrivalTime(p.flight))};
-}
-const etaCache = new Map();
-async function arrivalTime(callsign){
-  if (etaCache.has(callsign)) return etaCache.get(callsign);
-  try {
-    const res = await fetch("https://api.freeflightmap.com/v1/routes/" + encodeURIComponent(callsign));
-    if (!res.ok) { etaCache.set(callsign, ""); return ""; }
-    const data = await res.json();
-    const iso = (data.current && data.current.estimatedArrival) || ((data.upcoming || [])[0] && data.upcoming[0].estimatedArrival) || "";
-    etaCache.set(callsign, iso || "");
-    return iso || "";
-  } catch (e) {
-    etaCache.set(callsign, "");
-    return "";
-  }
-}
-function clockPst(iso){
-  const ms = Date.parse(iso || "");
-  if (!Number.isFinite(ms)) return "—";
-  const d = new Date(ms - 8 * 60 * 60 * 1000);
-  let h = d.getUTCHours();
-  const m = String(d.getUTCMinutes()).padStart(2, "0");
-  const ap = h >= 12 ? "PM" : "AM";
-  h = h % 12 || 12;
-  return h + ":" + m + " " + ap;
+  return {flight, airline, aircraft, alt: altText(p.alt), near: p.airport, mark: mark[0], cls: mark[1], departCode: departCode || "", departCity: departCity || "", arriveCode: arriveCode || "", arriveCity: arriveCity || ""};
 }
 function whereText(p){
   if (typeof p.lat !== "number" || typeof p.lon !== "number") return "position unknown";
@@ -296,7 +270,7 @@ function hitTable(rows){
       const tail = h.squawk
         ? '<div class="code"><span class="k">SQK</span><span class="sq">'+esc(h.squawk)+'</span><span class="where">'+esc(h.where)+'</span></div>'
         : '<div class="code"><span class="k">NEAR</span>'+esc(h.near)+'</div>';
-      return '<div class="hit"><div class="code"><span class="k">FLT</span>'+esc(h.flight)+'</div><div class="airline"><span class="k">AIRLINE</span><span class="mark mark-'+esc(h.cls)+'">'+esc(h.mark)+'</span><span>'+esc(h.airline)+'</span></div><div><span class="k">AIRCRAFT</span>'+esc(h.aircraft)+'</div><div class="alt"><span class="k">ALT</span>'+esc(h.alt)+'</div><div class="ends"><div><span class="k">DEP</span><span class="end-k">DEP</span>'+(h.departCode?'<span class="end-code">'+esc(h.departCode)+'</span>':'')+'<span>'+esc(h.departCity || (h.departCode ? "" : "—"))+'</span></div><div><span class="k">ARR</span><span class="end-k">ARR</span>'+(h.arriveCode?'<span class="end-code">'+esc(h.arriveCode)+'</span>':'')+'<span>'+esc(h.arriveCity || (h.arriveCode ? "" : "—"))+'</span></div><div><span class="k">ETA</span><span class="end-k">ETA</span><span>'+esc(h.eta || "—")+'</span></div></div>'+tail+'</div>';
+      return '<div class="hit"><div class="code"><span class="k">FLT</span>'+esc(h.flight)+'</div><div class="airline"><span class="k">AIRLINE</span><span class="mark mark-'+esc(h.cls)+'">'+esc(h.mark)+'</span><span>'+esc(h.airline)+'</span></div><div><span class="k">AIRCRAFT</span>'+esc(h.aircraft)+'</div><div class="alt"><span class="k">ALT</span>'+esc(h.alt)+'</div><div class="ends"><div><span class="k">DEP</span><span class="end-k">DEP</span>'+(h.departCode?'<span class="end-code">'+esc(h.departCode)+'</span>':'')+'<span>'+esc(h.departCity || (h.departCode ? "" : "—"))+'</span></div><div><span class="k">ARR</span><span class="end-k">ARR</span>'+(h.arriveCode?'<span class="end-code">'+esc(h.arriveCode)+'</span>':'')+'<span>'+esc(h.arriveCity || (h.arriveCode ? "" : "—"))+'</span></div></div>'+tail+'</div>';
     }).join("");
 }
 document.getElementById("search").addEventListener("submit", async (event) => {
@@ -403,7 +377,8 @@ const POINTS = [
   { code:"DEN", lat:39.8561, lon:-104.6737 },
   { code:"ATL", lat:33.6407, lon:-84.4277 },
   { code:"MIA", lat:25.7959, lon:-80.287 },
-  { code:"CLT", lat:35.214, lon:-80.9431 }
+  { code:"CLT", lat:35.214, lon:-80.9431 },
+  { code:"YVR", lat:49.1947, lon:-123.1792 }
 ];
 function miles(aLat, aLon, bLat, bLon){
   const dLat = ((bLat - aLat) * Math.PI) / 180;
