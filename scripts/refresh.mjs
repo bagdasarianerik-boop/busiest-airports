@@ -67,20 +67,47 @@ try {
   previous = {};
 }
 
+function delayText(part) {
+  let reason = part.reason || "";
+  if (/compacted demand/i.test(reason)) reason = "volume";
+  else reason = reason.replace(/^VOL:/i, "").replace(/[_]+/g, " ").trim();
+  const side = /depart/i.test(part.kind) ? "Departures" : /arriv/i.test(part.kind) ? "Arrivals" : "Delays";
+  const min = (part.min || "").replace(" minutes", "");
+  const max = (part.max || "").replace(" minutes", " min");
+  const span = min && max ? `${min}–${max}` : max || min;
+  const trend = part.trend ? part.trend.toLowerCase() : "";
+  return [side, span, reason, trend].filter(Boolean).join(" · ");
+}
+
 async function delayCodes() {
   const wanted = new Set(AIRPORTS.map((a) => a.code));
   const res = await fetch("https://nasstatus.faa.gov/api/airport-status-information", { headers: { accept: "application/xml" } });
   if (!res.ok) throw new Error(`faa ${res.status}`);
   const xml = await res.text();
-  const found = new Set();
+  const byCode = new Map();
   for (const block of xml.split("<Delay_type>").slice(1)) {
     const name = (block.match(/<Name>([^<]*)<\/Name>/) || [])[1] || "";
     if (/closure/i.test(name)) continue;
-    for (const match of block.matchAll(/<ARPT>\s*([A-Z]{3})\s*<\/ARPT>/g)) {
-      if (wanted.has(match[1])) found.add(match[1]);
+    const pieces = block.split("<Delay>").slice(1);
+    const chunks = pieces.length ? pieces : [block];
+    for (const chunk of chunks) {
+      for (const match of chunk.matchAll(/<ARPT>\s*([A-Z]{3})\s*<\/ARPT>/g)) {
+        const code = match[1];
+        if (!wanted.has(code)) continue;
+        const part = {
+          kind: (chunk.match(/Arrival_Departure Type="([^"]+)"/) || [])[1] || "",
+          min: (chunk.match(/<Min>([^<]*)<\/Min>/) || [])[1] || "",
+          max: (chunk.match(/<Max>([^<]*)<\/Max>/) || [])[1] || "",
+          trend: (chunk.match(/<Trend>([^<]*)<\/Trend>/) || [])[1] || "",
+          reason: (chunk.match(/<Reason>([^<]*)<\/Reason>/) || [])[1] || name,
+        };
+        const list = byCode.get(code) || [];
+        list.push(delayText(part));
+        byCode.set(code, list);
+      }
     }
   }
-  return [...found];
+  return [...byCode.entries()].map(([code, lines]) => ({ code, text: lines.join(" / ") }));
 }
 
 let delays = [];

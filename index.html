@@ -37,8 +37,9 @@
   .back-face { transform: rotateX(180deg) translateZ(1px); }
   .flap:last-child .face { border-radius: 0 0 10px 10px; }
   .front { height: 48px; width: 100%; }
-  .back .wind { grid-column: 2; display: flex; align-items: center; gap: 8px; min-width: 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
+  .back .wind { grid-column: 2; display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 2px 8px; min-width: 0; height: 48px; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
   .back .wind .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .why { flex: 1 0 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--peak); font-size: 11px; font-weight: 400; letter-spacing: 0.01em; }
   .back .code { grid-column: 3; }
   .back .arr, .back .dep { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
   .back .arr { grid-column: 4; }
@@ -185,7 +186,8 @@ const AIRPORTS = [
 ];
 const label = (s) => s === "normal" ? "NORMAL" : s.toUpperCase();
 let open = new Set();
-function delayTag(a){ return a.delayed ? '<span class="delay">DELAYED</span>' : ''; }
+function delayTag(a){ return a.delayed ? '<span class="delay" title="'+(a.why ? esc(a.why) : "Delayed")+'">DELAYED</span>' : ''; }
+function whyLine(a){ return a.why ? '<span class="why">'+esc(a.why)+'</span>' : ''; }
 function gustOf(wind){ const m = String(wind || "").match(/G\s*(\d+)/i); return m ? Number(m[1]) : 0; }
 function moveTag(a){
   const n = a.move || 0;
@@ -196,7 +198,7 @@ function moveTag(a){
 function rankCell(a){ return `<div class="rank"><span>${a.rank}</span>${moveTag(a)}</div>`; }
 function gustTag(a){ const g = gustOf(a.wind); return g >= 25 ? '<span class="gust">G'+g+'</span>' : ''; }
 function detail(a) {
-  return `<div class="front back">${rankCell(a)}<div class="wind"><span class="nm">${a.wind}</span>${gustTag(a)}${delayTag(a)}</div><div class="code">${a.code}</div><div class="arr">ARR ${a.arrive}</div><div class="dep">DEP ${a.depart}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
+  return `<div class="front back">${rankCell(a)}<div class="wind"><span class="nm">${a.wind}</span>${gustTag(a)}${whyLine(a)}</div><div class="code">${a.code}</div><div class="arr">ARR ${a.arrive}</div><div class="dep">DEP ${a.depart}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
 }
 function front(a) {
   return `<div class="front">${rankCell(a)}<div class="airport"><span class="nm">${a.name}</span>${gustTag(a)}${delayTag(a)}</div><div class="code">${a.code}</div><div class="city">${a.city}</div><div class="num">${a.daily}</div><div class="num">${a.density}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
@@ -205,7 +207,7 @@ function cardFront(a) {
   return `${rankCell(a)}<div class="airport"><span class="nm">${a.name}</span>${gustTag(a)}${delayTag(a)}</div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.code}</div><div class="stats"><span>Daily <b>${a.daily}</b></span><span>Nearby <b>${a.density}</b></span></div>`;
 }
 function cardBack(a) {
-  return `${rankCell(a)}<div class="airport">${a.wind} ${gustTag(a)}</div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">INFO ${a.info} ${a.obs}</div><div class="stats"><span>ARR <b>${a.arrive}</b></span><span>DEP <b>${a.depart}</b></span></div>`;
+  return `${rankCell(a)}<div class="airport"><span class="nm">${a.wind} ${gustTag(a)}</span></div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.why ? esc(a.why) : "INFO "+a.info+" "+a.obs}</div><div class="stats"><span>ARR <b>${a.arrive}</b></span><span>DEP <b>${a.depart}</b></span></div>`;
 }
 function render() {
   renderAlert();
@@ -387,8 +389,15 @@ function applySnap(data){
     a.status = statusFor(Number(n));
   });
   if (Array.isArray(data.delays)) {
-    const delayed = new Set(data.delays);
-    AIRPORTS.forEach((a) => { a.delayed = delayed.has(a.code); });
+    const byCode = new Map();
+    for (const item of data.delays) {
+      if (typeof item === "string") byCode.set(item, "");
+      else if (item && item.code) byCode.set(item.code, item.text || "");
+    }
+    AIRPORTS.forEach((a) => {
+      a.delayed = byCode.has(a.code);
+      a.why = byCode.get(a.code) || "";
+    });
   }
   if (Array.isArray(data.emergencies)) EMERGENCIES = data.emergencies;
   AIRPORTS.sort((a, b) => Number(b.density) - Number(a.density));
