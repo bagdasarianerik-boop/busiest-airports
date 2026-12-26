@@ -154,10 +154,55 @@ try {
   console.error(String(err));
 }
 
+const WX_ICAO = { JFK: "KJFK", EWR: "KEWR", DFW: "KDFW", LAX: "KLAX", ORD: "KORD", DEN: "KDEN", ATL: "KATL", MIA: "KMIA", CLT: "KCLT", YVR: "CYVR" };
+
+function weatherFrom(metar) {
+  const raw = String(metar.wxString || "").toUpperCase();
+  const parts = raw.split(/\s+/).filter(Boolean).map((t) => t.replace(/^[+-]|VC/, "").replace(/^(MI|BC|PR|DR|BL|SH|TS|FZ)+/, ""));
+  const snow = parts.some((p) => p.includes("SN") || /^(SG|IC|PL|GS)/.test(p));
+  const fog = parts.some((p) => p === "FG");
+  let ceiling = null;
+  for (const c of metar.clouds || []) {
+    if (!c || (c.cover !== "BKN" && c.cover !== "OVC" && c.cover !== "VV")) continue;
+    const base = Number(c.base);
+    if (!Number.isFinite(base)) continue;
+    if (ceiling == null || base < ceiling) ceiling = base;
+  }
+  if (ceiling == null) {
+    const vv = String(metar.rawOb || "").match(/\bVV(\d{3})\b/);
+    if (vv) ceiling = Number(vv[1]) * 100;
+  }
+  if (snow) return { kind: "snow", label: "SNOW" };
+  if (fog) return { kind: "fog", label: "FOG" };
+  if (ceiling != null && ceiling < 1000) return { kind: "cig", label: "CIG " + ceiling };
+  return null;
+}
+
+async function weatherCodes() {
+  const ids = Object.values(WX_ICAO).join(",");
+  const res = await fetch(`https://aviationweather.gov/api/data/metar?ids=${ids}&format=json`, { headers: { accept: "application/json" } });
+  if (!res.ok) throw new Error(`metar ${res.status}`);
+  const data = await res.json();
+  const byIcao = new Map((Array.isArray(data) ? data : []).map((m) => [m.icaoId, m]));
+  return AIRPORTS.flatMap((a) => {
+    const wx = weatherFrom(byIcao.get(WX_ICAO[a.code]) || {});
+    return wx ? [{ code: a.code, kind: wx.kind, label: wx.label }] : [];
+  });
+}
+
+let weather = [];
+try {
+  weather = await weatherCodes();
+} catch (err) {
+  console.error(String(err));
+  weather = previous.weather || [];
+}
+
 const snapshot = {
   taken: Math.max(...pulled.map((row) => row.now)),
   rows: pulled.map((row) => ({ code: row.airport.code, density: row.ac.length })),
   delays,
+  weather,
   emergencies: emergency.emergencies,
   emergencyAt: emergency.emergencyAt,
   flights: [...byHex.values()].map(({ dist, ...plane }) => plane),

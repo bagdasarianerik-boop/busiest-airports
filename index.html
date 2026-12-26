@@ -58,6 +58,11 @@
   .airport .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; }
   .delay { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--peak); background: rgba(226, 91, 91, 0.16); color: var(--peak); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 400; letter-spacing: 0.04em; }
   .gust { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px solid var(--amber); background: rgba(232, 184, 74, 0.16); color: var(--amber); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 400; letter-spacing: 0.04em; }
+  .wx { flex: none; display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 4px; border: 1px solid transparent; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; font-weight: 400; letter-spacing: 0.04em; }
+  .wx.snow { color: #d7e7f5; border-color: #8fb4d4; background: rgba(143, 180, 212, 0.16); }
+  .wx.fog { color: #d9d3c6; border-color: #8d8678; background: rgba(141, 134, 120, 0.2); }
+  .wx.cig { color: #f0d48a; border-color: var(--amber); background: rgba(232, 184, 74, 0.12); }
+  .home { display: inline-flex; align-items: center; height: 16px; margin-left: 6px; padding: 0 5px; border-radius: 3px; border: 1px solid #7eb6d9; color: #b9d7ee; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.06em; }
   .code { font-size: 13px; letter-spacing: 0.08em; }
   .city { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .num { text-align: right; font-size: 14px; }
@@ -75,7 +80,7 @@
   .search button:disabled { opacity: 0.6; }
   .search-note { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
   .hits { margin-bottom: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .hit { display: grid; grid-template-columns: 78px minmax(0, 1.1fr) minmax(0, 1.3fr) 96px minmax(0, 1.4fr) 48px; column-gap: 12px; align-items: center; min-height: 44px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 400; }
+  .hit { display: grid; grid-template-columns: 118px minmax(0, 1.1fr) minmax(0, 1.3fr) 96px minmax(0, 1.4fr) 48px; column-gap: 12px; align-items: center; min-height: 44px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 400; }
   .hit > div { min-width: 0; overflow-wrap: anywhere; }
   .hit .alt { text-align: left; white-space: nowrap; font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
   .airline { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -197,17 +202,18 @@ function moveTag(a){
 }
 function rankCell(a){ return `<div class="rank"><span>${a.rank}</span>${moveTag(a)}</div>`; }
 function gustTag(a){ const g = gustOf(a.wind); return g >= 25 ? '<span class="gust">G'+g+'</span>' : ''; }
+function wxTag(a){ return a.wx ? '<span class="wx '+esc(a.wx)+'">'+esc(a.wxLabel)+'</span>' : ''; }
 function detail(a) {
-  return `<div class="front back">${rankCell(a)}<div class="wind"><span class="nm">${a.wind}</span>${gustTag(a)}${whyLine(a)}</div><div class="code">${a.code}</div><div class="arr">ARR ${a.arrive}</div><div class="dep">DEP ${a.depart}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
+  return `<div class="front back">${rankCell(a)}<div class="wind"><span class="nm">${a.wind}</span>${gustTag(a)}${wxTag(a)}${whyLine(a)}</div><div class="code">${a.code}</div><div class="arr">ARR ${a.arrive}</div><div class="dep">DEP ${a.depart}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
 }
 function front(a) {
-  return `<div class="front">${rankCell(a)}<div class="airport"><span class="nm">${a.name}</span>${gustTag(a)}${delayTag(a)}</div><div class="code">${a.code}</div><div class="city">${a.city}</div><div class="num">${a.daily}</div><div class="num">${a.density}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
+  return `<div class="front">${rankCell(a)}<div class="airport"><span class="nm">${a.name}</span>${gustTag(a)}${wxTag(a)}${delayTag(a)}</div><div class="code">${a.code}</div><div class="city">${a.city}</div><div class="num">${a.daily}</div><div class="num">${a.density}</div><div class="status-cell"><span class="pill ${a.status}">${label(a.status)}</span></div></div>`;
 }
 function cardFront(a) {
-  return `${rankCell(a)}<div class="airport"><span class="nm">${a.name}</span>${gustTag(a)}${delayTag(a)}</div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.code}</div><div class="stats"><span>Daily <b>${a.daily}</b></span><span>Nearby <b>${a.density}</b></span></div>`;
+  return `${rankCell(a)}<div class="airport"><span class="nm">${a.name}</span>${gustTag(a)}${wxTag(a)}${delayTag(a)}</div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.code}</div><div class="stats"><span>Daily <b>${a.daily}</b></span><span>Nearby <b>${a.density}</b></span></div>`;
 }
 function cardBack(a) {
-  return `${rankCell(a)}<div class="airport"><span class="nm">${a.wind} ${gustTag(a)}</span></div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.why ? esc(a.why) : "INFO "+a.info+" "+a.obs}</div><div class="stats"><span>ARR <b>${a.arrive}</b></span><span>DEP <b>${a.depart}</b></span></div>`;
+  return `${rankCell(a)}<div class="airport"><span class="nm">${a.wind} ${gustTag(a)}${wxTag(a)}</span></div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.why ? esc(a.why) : "INFO "+a.info+" "+a.obs}</div><div class="stats"><span>ARR <b>${a.arrive}</b></span><span>DEP <b>${a.depart}</b></span></div>`;
 }
 function render() {
   renderAlert();
@@ -247,7 +253,7 @@ let EMERGENCIES = [];
 function asCallsign(q){const c=q.toUpperCase().replace(/\s+/g,""); const m=c.match(/^([A-Z]{2})(\d{1,4}[A-Z]?)$/); return m && IATA[m[1]] ? IATA[m[1]]+m[2] : c;}
 function altText(alt){return alt==="ground" ? "GND" : Math.round(alt).toLocaleString("en-US")+" ft";}
 async function enrich(p){
-  let flight=p.flight, airline=(AIRLINES[p.flight.slice(0,3)]||AIRLINES[p.flight.slice(0,2)]||"—"), aircraft=p.type||"—", departCode="", departCity="", arriveCode="", arriveCity="";
+  let flight=p.flight, airline=(AIRLINES[p.flight.slice(0,3)]||AIRLINES[p.flight.slice(0,2)]||"—"), aircraft=p.type||"—", departCode="", departCity="", arriveCode="", arriveCity="", home=false;
   const [routeRes, craftRes] = await Promise.all([
     fetch("https://api.adsbdb.com/v0/callsign/"+encodeURIComponent(p.flight)).then((r)=>r.ok?r.json():null).catch(()=>null),
     fetch("https://api.adsbdb.com/v0/aircraft/"+p.hex).then((r)=>r.ok?r.json():null).catch(()=>null)
@@ -262,11 +268,12 @@ async function enrich(p){
     departCity = (o.municipality || "").trim();
     arriveCode = (d.iata_code || "").trim();
     arriveCity = (d.municipality || "").trim();
+    home = [o, d].some((end) => String(end.iata_code || "").toUpperCase() === "YVR" || String(end.icao_code || "").toUpperCase() === "CYVR");
   }
   const craft = craftRes && craftRes.response && craftRes.response.aircraft;
   if (craft) aircraft = [craft.manufacturer, craft.type].filter(Boolean).join(" ") || aircraft;
   const mark = MARK[p.flight.slice(0,3)] || MARK[p.flight.slice(0,2)] || [p.flight.slice(0,2), "xx"];
-  return {flight, airline, aircraft, alt: altText(p.alt), near: p.airport, mark: mark[0], cls: mark[1], departCode: departCode || "", departCity: departCity || "", arriveCode: arriveCode || "", arriveCity: arriveCity || ""};
+  return {flight, airline, aircraft, alt: altText(p.alt), near: p.airport, mark: mark[0], cls: mark[1], departCode: departCode || "", departCity: departCity || "", arriveCode: arriveCode || "", arriveCity: arriveCity || "", home};
 }
 function whereText(p){
   if (typeof p.lat !== "number" || typeof p.lon !== "number") return "position unknown";
@@ -287,7 +294,7 @@ function hitTable(rows){
       const tail = h.squawk
         ? '<div class="code"><span class="k">SQK</span><span class="sq">'+esc(h.squawk)+'</span><span class="where">'+esc(h.where)+'</span></div>'
         : '<div class="code"><span class="k">NEAR</span>'+esc(h.near)+'</div>';
-      return '<div class="hit"><div class="code"><span class="k">FLT</span>'+esc(h.flight)+'</div><div class="airline"><span class="k">AIRLINE</span><span class="mark mark-'+esc(h.cls)+'">'+esc(h.mark)+'</span><span>'+esc(h.airline)+'</span></div><div><span class="k">AIRCRAFT</span>'+esc(h.aircraft)+'</div><div class="alt"><span class="k">ALT</span>'+esc(h.alt)+'</div><div class="ends"><div><span class="k">DEP</span><span class="end-k">DEP</span>'+(h.departCode?'<span class="end-code">'+esc(h.departCode)+'</span>':'')+'<span>'+esc(h.departCity || (h.departCode ? "" : "—"))+'</span></div><div><span class="k">ARR</span><span class="end-k">ARR</span>'+(h.arriveCode?'<span class="end-code">'+esc(h.arriveCode)+'</span>':'')+'<span>'+esc(h.arriveCity || (h.arriveCode ? "" : "—"))+'</span></div></div>'+tail+'</div>';
+      return '<div class="hit"><div class="code"><span class="k">FLT</span>'+esc(h.flight)+(h.home?'<span class="home">YVR</span>':'')+'</div><div class="airline"><span class="k">AIRLINE</span><span class="mark mark-'+esc(h.cls)+'">'+esc(h.mark)+'</span><span>'+esc(h.airline)+'</span></div><div><span class="k">AIRCRAFT</span>'+esc(h.aircraft)+'</div><div class="alt"><span class="k">ALT</span>'+esc(h.alt)+'</div><div class="ends"><div><span class="k">DEP</span><span class="end-k">DEP</span>'+(h.departCode?'<span class="end-code">'+esc(h.departCode)+'</span>':'')+'<span>'+esc(h.departCity || (h.departCode ? "" : "—"))+'</span></div><div><span class="k">ARR</span><span class="end-k">ARR</span>'+(h.arriveCode?'<span class="end-code">'+esc(h.arriveCode)+'</span>':'')+'<span>'+esc(h.arriveCity || (h.arriveCode ? "" : "—"))+'</span></div></div>'+tail+'</div>';
     }).join("");
 }
 document.getElementById("search").addEventListener("submit", async (event) => {
@@ -400,6 +407,14 @@ function applySnap(data){
     });
   }
   if (Array.isArray(data.emergencies)) EMERGENCIES = data.emergencies;
+  if (Array.isArray(data.weather)) {
+    const byWx = new Map(data.weather.filter((w) => w && w.code).map((w) => [w.code, w]));
+    AIRPORTS.forEach((a) => {
+      const w = byWx.get(a.code);
+      a.wx = w ? w.kind : "";
+      a.wxLabel = w ? w.label : "";
+    });
+  }
   AIRPORTS.sort((a, b) => Number(b.density) - Number(a.density));
   AIRPORTS.forEach((a, i) => { a.rank = String(i + 1).padStart(2, "0"); });
   if (typeof data.taken === "number") rememberRanks(data.taken);
@@ -491,12 +506,59 @@ async function manualRefresh(){
       ? "Both live routes are limited right now. Showing the latest saved snapshot."
       : "Couldn't pull a live count. Showing the latest saved snapshot.";
   }
+  await loadWeather();
   button.disabled = false;
   button.textContent = "Refresh";
 }
 document.getElementById("refresh").addEventListener("click", manualRefresh);
-refreshSnap();
-setInterval(refreshSnap, 26 * 60 * 1000);
+const WX_ICAO = { JFK:"KJFK", EWR:"KEWR", DFW:"KDFW", LAX:"KLAX", ORD:"KORD", DEN:"KDEN", ATL:"KATL", MIA:"KMIA", CLT:"KCLT", YVR:"CYVR" };
+function weatherFrom(metar){
+  const raw = String(metar.wxString || "").toUpperCase();
+  const parts = raw.split(/\s+/).filter(Boolean).map((t) => t.replace(/^[+-]|VC/, "").replace(/^(MI|BC|PR|DR|BL|SH|TS|FZ)+/, ""));
+  const snow = parts.some((p) => p.includes("SN") || /^(SG|IC|PL|GS)/.test(p));
+  const fog = parts.some((p) => p === "FG");
+  let ceiling = null;
+  for (const c of metar.clouds || []) {
+    if (!c || (c.cover !== "BKN" && c.cover !== "OVC" && c.cover !== "VV")) continue;
+    const base = Number(c.base);
+    if (!Number.isFinite(base)) continue;
+    if (ceiling == null || base < ceiling) ceiling = base;
+  }
+  if (ceiling == null) {
+    const vv = String(metar.rawOb || "").match(/\bVV(\d{3})\b/);
+    if (vv) ceiling = Number(vv[1]) * 100;
+  }
+  if (snow) return { kind: "snow", label: "SNOW" };
+  if (fog) return { kind: "fog", label: "FOG" };
+  if (ceiling != null && ceiling < 1000) return { kind: "cig", label: "CIG " + ceiling };
+  return null;
+}
+async function loadWeather(){
+  const url = "https://aviationweather.gov/api/data/metar?ids=" + Object.values(WX_ICAO).join(",") + "&format=json";
+  let data = null;
+  for (const feed of ["https://proxy.corsfix.com/?" + url, "https://proxy.cors.dev/?" + url]) {
+    try {
+      const res = await fetch(feed);
+      if (!res.ok) continue;
+      const body = await res.json();
+      if (Array.isArray(body)) { data = body; break; }
+    } catch (e) {}
+  }
+  if (!data) return;
+  const byIcao = new Map(data.map((m) => [m.icaoId, m]));
+  AIRPORTS.forEach((a) => {
+    const wx = weatherFrom(byIcao.get(WX_ICAO[a.code]) || {});
+    a.wx = wx ? wx.kind : "";
+    a.wxLabel = wx ? wx.label : "";
+  });
+  render();
+}
+async function refreshBoard(){
+  await refreshSnap();
+  await loadWeather();
+}
+refreshBoard();
+setInterval(refreshBoard, 26 * 60 * 1000);
 render();
 </script>
 </body>
