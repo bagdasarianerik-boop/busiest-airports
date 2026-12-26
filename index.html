@@ -257,14 +257,17 @@ function cardBack(a) {
   return `${rankCell(a)}<div class="airport"><span class="nm">${a.wind} ${gustTag(a)}${wxTag(a)}</span></div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.why ? esc(a.why) : "INFO "+a.info+" "+a.obs}</div><div class="stats"><span>ARR <b>${a.arrive}</b></span><span>DEP <b>${a.depart}</b></span></div>`;
 }
 let working = "";
+let picked = false;
 let stripMem = null;
 function currentWorking(){
-  if (working && AIRPORTS.some((a) => a.code === working)) return working;
+  if (picked && working && AIRPORTS.some((a) => a.code === working)) return working;
   working = AIRPORTS[0] ? AIRPORTS[0].code : "";
   return working;
 }
 function setWorking(code){
-  if (!code || code === working) return;
+  if (!code) return;
+  picked = true;
+  if (code === working) return;
   working = code;
   document.querySelectorAll(".flap, .card").forEach((el) => el.classList.toggle("working", el.dataset.code === code));
   renderStrips();
