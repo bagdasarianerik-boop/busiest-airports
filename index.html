@@ -32,16 +32,18 @@
   .card.working { box-shadow: inset 3px 0 0 var(--amber); }
   .bay { margin: 0 0 16px; }
   .bay-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
-  .bay-head h2 { margin: 0; color: var(--amber); font-size: 13px; font-weight: 600; letter-spacing: 0.14em; }
+  .bay-head h2 { margin: 0; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; font-weight: 400; letter-spacing: 0.12em; }
   .bay-head p { margin: 0; color: var(--muted); font-size: 12px; }
-  .bay-list { max-height: 292px; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: #12141a; border: 1px solid var(--line); border-radius: 10px; }
-  .bay-label { padding: 6px 2px 2px; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; }
-  .strip { display: grid; grid-template-columns: 22px 108px 64px 92px minmax(36px, 1fr); column-gap: 10px; align-items: center; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 2px; background: #e6d3b0; color: #1c140c; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; text-align: left; cursor: pointer; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
-  .strip.fresh { background: #f3dc96; box-shadow: inset 4px 0 0 #c47d12, 0 1px 0 rgba(0, 0, 0, 0.35); animation: printin 0.35s ease; }
-  .strip.gone { background: #23262e; color: #8d939e; cursor: default; }
-  .strip .tg { justify-self: end; font-size: 10px; letter-spacing: 0.12em; }
-  .bay-empty { margin: 0; padding: 14px 12px; color: var(--muted); font-size: 13px; }
-  @keyframes printin { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .bay-list { max-height: 240px; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .bay-label { padding: 8px 16px 2px; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; }
+  .strip { display: grid; grid-template-columns: 22px 108px 64px 92px minmax(36px, 1fr); column-gap: 12px; align-items: center; width: 100%; min-height: 36px; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--fg); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: left; cursor: pointer; box-shadow: none; }
+  .strip:hover { background: #262a33; }
+  .strip.fresh { box-shadow: inset 2px 0 0 var(--amber); animation: none; }
+  .strip.fresh .tg { color: var(--amber); }
+  .strip.gone { color: var(--muted); opacity: 0.5; cursor: default; }
+  .strip.gone:hover { background: transparent; }
+  .strip .tg { justify-self: end; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; color: var(--muted); }
+  .bay-empty { margin: 0; padding: 14px 16px; color: var(--muted); font-size: 13px; }
   .flap { height: 48px; border-bottom: 1px solid var(--line); perspective: 800px; background: var(--surface); cursor: pointer; }
   .flap:last-child { border-bottom: 0; border-radius: 0 0 10px 10px; }
   .flap-inner { position: relative; display: block; width: 100%; height: 48px; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(.45, .05, .2, 1); }
@@ -297,7 +299,8 @@ function oneStrip(p, kind){
   const mark = MARK[flight.slice(0,3)] || MARK[flight.slice(0,2)] || null;
   const logo = mark ? '<span class="mark mark-'+esc(mark[1])+'">'+esc(mark[0])+'</span>' : '<span class="mark"></span>';
   const tag = kind === "fresh" ? "NEW" : kind === "gone" ? "LEFT" : "";
-  return '<button type="button" class="strip '+kind+'" data-flight="'+esc(flight)+'">'+logo+'<span>'+esc(flight)+'</span><span>'+esc(p.type || "—")+'</span><span>'+esc(altText(p.alt))+'</span><span class="tg">'+tag+'</span></button>';
+  const alt = p.alt === "ground" || typeof p.alt !== "number" || p.alt < 0 ? "GND" : altText(p.alt);
+  return '<button type="button" class="strip '+kind+'" data-flight="'+esc(flight)+'">'+logo+'<span>'+esc(flight)+'</span><span>'+esc(p.type || "—")+'</span><span>'+esc(alt)+'</span><span class="tg">'+tag+'</span></button>';
 }
 function renderStrips(){
   const bay = document.getElementById("bay");
