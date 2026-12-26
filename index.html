@@ -80,6 +80,8 @@
   .suggest button:first-child { border-top: 0; }
   .suggest button:hover, .suggest button.active { background: #262a33; }
   .suggest .flt { font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.04em; }
+  .suggest .who { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .suggest .who span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .suggest .port, .suggest .kind { color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
   .suggest .more { padding: 8px 12px; color: var(--muted); font-size: 12px; }
   .search input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 14px; }
@@ -427,7 +429,9 @@ function showSuggest(query){
   box.innerHTML = shown.map((p) => {
     const flight = p.flight.toUpperCase();
     const airline = AIRLINES[flight.slice(0,3)] || AIRLINES[flight.slice(0,2)] || (p.squawk ? "Squawk " + p.squawk : "");
-    return '<button type="button" data-flight="'+esc(p.flight)+'"><span class="flt">'+esc(p.flight)+'</span><span>'+esc(airline)+'</span><span class="kind">'+esc(p.type || "")+'</span><span class="port">'+esc(p.airport || p.squawk || "")+'</span></button>';
+    const mark = MARK[flight.slice(0,3)] || MARK[flight.slice(0,2)] || null;
+    const logo = mark ? '<span class="mark mark-'+esc(mark[1])+'">'+esc(mark[0])+'</span>' : '';
+    return '<button type="button" data-flight="'+esc(p.flight)+'"><span class="flt">'+esc(p.flight)+'</span><span class="who">'+logo+'<span>'+esc(airline)+'</span></span><span class="kind">'+esc(p.type || "")+'</span><span class="port">'+esc(p.airport || p.squawk || "")+'</span></button>';
   }).join("") + (hits.length > shown.length ? '<p class="more">'+(hits.length - shown.length)+' more. Press search for the full list.</p>' : "");
   box.hidden = false;
 }
