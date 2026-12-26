@@ -28,6 +28,20 @@
     column-gap: 12px; align-items: center; padding: 0 16px;
   }
   .cols { height: 36px; background: var(--surface-2); border-bottom: 1px solid var(--line); border-radius: 10px 10px 0 0; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; color: var(--muted); }
+  .flap.working { box-shadow: inset 3px 0 0 var(--amber); }
+  .card.working { box-shadow: inset 3px 0 0 var(--amber); }
+  .bay { margin: 0 0 16px; }
+  .bay-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  .bay-head h2 { margin: 0; color: var(--amber); font-size: 13px; font-weight: 600; letter-spacing: 0.14em; }
+  .bay-head p { margin: 0; color: var(--muted); font-size: 12px; }
+  .bay-list { max-height: 292px; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: #12141a; border: 1px solid var(--line); border-radius: 10px; }
+  .bay-label { padding: 6px 2px 2px; color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 10px; letter-spacing: 0.12em; }
+  .strip { display: grid; grid-template-columns: 22px 108px 64px 92px minmax(36px, 1fr); column-gap: 10px; align-items: center; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: 2px; background: #e6d3b0; color: #1c140c; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; text-align: left; cursor: pointer; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+  .strip.fresh { background: #f3dc96; box-shadow: inset 4px 0 0 #c47d12, 0 1px 0 rgba(0, 0, 0, 0.35); animation: printin 0.35s ease; }
+  .strip.gone { background: #23262e; color: #8d939e; cursor: default; }
+  .strip .tg { justify-self: end; font-size: 10px; letter-spacing: 0.12em; }
+  .bay-empty { margin: 0; padding: 14px 12px; color: var(--muted); font-size: 13px; }
+  @keyframes printin { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
   .flap { height: 48px; border-bottom: 1px solid var(--line); perspective: 800px; background: var(--surface); cursor: pointer; }
   .flap:last-child { border-bottom: 0; border-radius: 0 0 10px 10px; }
   .flap-inner { position: relative; display: block; width: 100%; height: 48px; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(.45, .05, .2, 1); }
@@ -152,7 +166,7 @@
   }
   .cards { display: none; }
   @media (prefers-reduced-motion: reduce) {
-    .flap-inner, .card .flip-face { transition: none; }
+    .flap-inner, .card .flip-face, .strip.fresh { transition: none; animation: none; }
   }
   @media (max-width: 760px) {
     .desktop { display: none; }
@@ -196,9 +210,10 @@
   <p class="search-note" id="snote">Flight number, airline, airport, or an emergency squawk: 7700, 7600, 7500. Click a result for the aircraft.</p>
   <section class="hits" id="hits" hidden></section>
   <div class="alert" id="alert" hidden></div>
+  <section class="bay" id="bay"></section>
   <section class="board desktop" id="board"></section>
   <section class="cards" id="cards"></section>
-  <p class="note">Nearby is aircraft within about 25 nm, on the ground and in the air. Search uses the latest snapshot. It refreshes about every 26 min. Refresh pulls a live count now. Click a row to flip it.</p>
+  <p class="note">Nearby is aircraft within about 25 nm, on the ground and in the air. Click an airport to work it. Its strips sit above the board. A yellow strip is new since the last snapshot. A dim strip has left. Click a strip for the aircraft.</p>
 </main>
 <script>
 const AIRPORTS = [
@@ -239,12 +254,85 @@ function cardFront(a) {
 function cardBack(a) {
   return `${rankCell(a)}<div class="airport"><span class="nm">${a.wind} ${gustTag(a)}${wxTag(a)}</span></div><span class="pill ${a.status}">${label(a.status)}</span><div class="code">${a.why ? esc(a.why) : "INFO "+a.info+" "+a.obs}</div><div class="stats"><span>ARR <b>${a.arrive}</b></span><span>DEP <b>${a.depart}</b></span></div>`;
 }
+let working = "";
+let stripMem = null;
+function currentWorking(){
+  if (working && AIRPORTS.some((a) => a.code === working)) return working;
+  working = AIRPORTS[0] ? AIRPORTS[0].code : "";
+  return working;
+}
+function setWorking(code){
+  if (!code || code === working) return;
+  working = code;
+  document.querySelectorAll(".flap, .card").forEach((el) => el.classList.toggle("working", el.dataset.code === code));
+  renderStrips();
+}
+function packFlights(){
+  const flights = {};
+  for (const p of FLIGHTS) {
+    if (!p || !p.airport || !p.hex) continue;
+    (flights[p.airport] ||= []).push({ hex: String(p.hex).toLowerCase(), flight: p.flight, type: p.type || "", alt: p.alt });
+  }
+  return flights;
+}
+function rememberStrips(taken){
+  let mem = null;
+  try { mem = JSON.parse(localStorage.getItem("board-strips") || "null"); } catch (e) { mem = null; }
+  const flights = packFlights();
+  if (!mem || !mem.curr || typeof mem.curr.taken !== "number") mem = { prev: null, curr: { taken, flights } };
+  else if (mem.curr.taken !== taken && taken > mem.curr.taken) mem = { prev: mem.curr, curr: { taken, flights } };
+  else mem.curr = { taken: mem.curr.taken, flights };
+  try { localStorage.setItem("board-strips", JSON.stringify(mem)); } catch (e) {}
+  stripMem = mem;
+}
+function stripSort(a, b){
+  const ag = a.alt === "ground" ? 1 : 0;
+  const bg = b.alt === "ground" ? 1 : 0;
+  if (ag !== bg) return ag - bg;
+  if (ag) return String(a.flight).localeCompare(String(b.flight));
+  return (Number(a.alt) || 0) - (Number(b.alt) || 0);
+}
+function oneStrip(p, kind){
+  const flight = String(p.flight || "").toUpperCase();
+  const mark = MARK[flight.slice(0,3)] || MARK[flight.slice(0,2)] || null;
+  const logo = mark ? '<span class="mark mark-'+esc(mark[1])+'">'+esc(mark[0])+'</span>' : '<span class="mark"></span>';
+  const tag = kind === "fresh" ? "NEW" : kind === "gone" ? "LEFT" : "";
+  return '<button type="button" class="strip '+kind+'" data-flight="'+esc(flight)+'">'+logo+'<span>'+esc(flight)+'</span><span>'+esc(p.type || "—")+'</span><span>'+esc(altText(p.alt))+'</span><span class="tg">'+tag+'</span></button>';
+}
+function renderStrips(){
+  const bay = document.getElementById("bay");
+  const code = currentWorking();
+  const airport = AIRPORTS.find((a) => a.code === code);
+  if (!bay || !airport) return;
+  const now = FLIGHTS.filter((p) => p && p.airport === code && p.hex).map((p) => ({ hex: String(p.hex).toLowerCase(), flight: p.flight, type: p.type || "", alt: p.alt }));
+  const hasPrev = !!(stripMem && stripMem.prev && stripMem.prev.flights);
+  const prev = hasPrev ? (stripMem.prev.flights[code] || []) : [];
+  const prevBy = new Map(prev.map((p) => [String(p.hex).toLowerCase(), p]));
+  const nowHex = new Set(now.map((p) => p.hex));
+  const fresh = [];
+  const held = [];
+  const gone = [];
+  for (const p of now) (hasPrev && !prevBy.has(p.hex) ? fresh : held).push(p);
+  if (hasPrev) for (const p of prev) if (!nowHex.has(String(p.hex).toLowerCase())) gone.push(p);
+  fresh.sort(stripSort);
+  held.sort(stripSort);
+  gone.sort(stripSort);
+  const shownGone = gone.slice(0, 8);
+  const list = [];
+  if (fresh.length) list.push('<div class="bay-label">NEW</div>' + fresh.map((p) => oneStrip(p, "fresh")).join(""));
+  if (held.length) list.push(held.map((p) => oneStrip(p, "held")).join(""));
+  if (shownGone.length) list.push('<div class="bay-label">LEFT</div>' + shownGone.map((p) => oneStrip(p, "gone")).join(""));
+  if (!list.length) list.push('<p class="bay-empty">No aircraft in this circle on the snapshot.</p>');
+  bay.innerHTML = '<div class="bay-head"><h2>WORKING ' + esc(airport.code) + '</h2><p>' + esc(airport.name) + ' · ' + now.length + ' on the strip' + (hasPrev ? ' · ' + fresh.length + ' new · ' + gone.length + ' left' : '') + '</p></div><div class="bay-list">' + list.join("") + '</div>';
+}
 function render() {
   renderAlert();
+  const on = currentWorking();
   document.getElementById("board").innerHTML =
     `<div class="cols"><div>RNK</div><div>AIRPORT</div><div>CODE</div><div>CITY</div><div class="num">DAILY</div><div class="num">NEAR</div><div class="status-cell">STATUS</div></div>` +
-    AIRPORTS.map((a) => `<div class="flap${open.has(a.code) ? " open" : ""}" data-code="${a.code}" role="button" tabindex="0"><div class="flap-inner"><div class="face front-face">${front(a)}</div><div class="face back-face">${detail(a)}</div></div></div>`).join("");
-  document.getElementById("cards").innerHTML = AIRPORTS.map((a) => `<div class="card${open.has(a.code) ? " open" : ""}" data-code="${a.code}" role="button" tabindex="0"><div class="flip-face"><div class="face">${cardFront(a)}</div><div class="face back">${cardBack(a)}</div></div></div>`).join("");
+    AIRPORTS.map((a) => `<div class="flap${open.has(a.code) ? " open" : ""}${a.code === on ? " working" : ""}" data-code="${a.code}" role="button" tabindex="0"><div class="flap-inner"><div class="face front-face">${front(a)}</div><div class="face back-face">${detail(a)}</div></div></div>`).join("");
+  document.getElementById("cards").innerHTML = AIRPORTS.map((a) => `<div class="card${open.has(a.code) ? " open" : ""}${a.code === on ? " working" : ""}" data-code="${a.code}" role="button" tabindex="0"><div class="flip-face"><div class="face">${cardFront(a)}</div><div class="face back">${cardBack(a)}</div></div></div>`).join("");
+  renderStrips();
 }
 function flip(box) {
   if (!box) return;
@@ -255,17 +343,22 @@ function flip(box) {
 }
 document.getElementById("board").addEventListener("click", (e) => {
   const flap = e.target.closest(".flap");
-  if (flap) flip(flap);
+  if (!flap) return;
+  setWorking(flap.dataset.code);
+  flip(flap);
 });
 document.getElementById("cards").addEventListener("click", (e) => {
   const card = e.target.closest(".card");
-  if (card) flip(card);
+  if (!card) return;
+  setWorking(card.dataset.code);
+  flip(card);
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" && e.key !== " ") return;
   const flap = e.target.closest && e.target.closest(".flap, .card");
   if (!flap) return;
   e.preventDefault();
+  setWorking(flap.dataset.code);
   flip(flap);
 });
 const AIRLINES = {UAL:"United Airlines",AAL:"American Airlines",DAL:"Delta Air Lines",SWA:"Southwest Airlines",ASA:"Alaska Airlines",JBU:"JetBlue",FFT:"Frontier",NKS:"Spirit",AAY:"Allegiant",HAL:"Hawaiian",ACA:"Air Canada",WJA:"WestJet",ROU:"Air Canada Rouge",JZA:"Jazz",SKW:"SkyWest",RPA:"Republic",ASH:"Mesa",ENY:"Envoy",EDV:"Endeavor",JIA:"PSA",GJS:"GoJet",QXE:"Horizon",SCX:"Sun Country",MXY:"Breeze",VXP:"Avelo",POE:"Porter",BAW:"British Airways",AFR:"Air France",KLM:"KLM",DLH:"Lufthansa",UAE:"Emirates",KAL:"Korean Air",CPA:"Cathay Pacific",AUA:"Austrian",VIR:"Virgin Atlantic",UPS:"UPS",FDX:"FedEx",EJA:"NetJets",ITY:"ITA Airways",VTE:"Contour Airlines",VOI:"Volaris",CMP:"Copa Airlines",CAO:"Air China Cargo",ANA:"All Nippon Airways",JSX:"JSX",IBE:"Iberia",CKS:"Kalitta Air",CSN:"China Southern",LYM:"Key Lime Air",EVA:"EVA Air",AJT:"Amerijet",FBU:"French Bee",LNE:"LATAM Ecuador",LXJ:"Flexjet",MTN:"Mountain Air Cargo",KOW:"Baker Aviation",LAN:"LATAM",LVL:"LEVEL",TXG:"7 Air",PDT:"Piedmont Airlines",WSN:"Advanced Air",FFF:"Frontier",VHO:"Qantas"};
@@ -481,10 +574,17 @@ async function runSearch(query){
       }
     });
   });
+  box.scrollIntoView({ block: "nearest" });
 }
 document.getElementById("search").addEventListener("submit", (event) => {
   event.preventDefault();
   runSearch(document.getElementById("q").value.trim());
+});
+document.getElementById("bay").addEventListener("click", (event) => {
+  const strip = event.target.closest(".strip");
+  if (!strip || strip.classList.contains("gone")) return;
+  document.getElementById("q").value = strip.dataset.flight;
+  runSearch(strip.dataset.flight);
 });
 document.getElementById("q").addEventListener("input", (event) => {
   showSuggest(event.target.value);
@@ -578,7 +678,10 @@ function applySnap(data){
   }
   AIRPORTS.sort((a, b) => Number(b.density) - Number(a.density));
   AIRPORTS.forEach((a, i) => { a.rank = String(i + 1).padStart(2, "0"); });
-  if (typeof data.taken === "number") rememberRanks(data.taken);
+  if (typeof data.taken === "number") {
+    rememberRanks(data.taken);
+    rememberStrips(data.taken);
+  }
   if (typeof data.taken === "number") {
     const text = stamp(data.taken);
     document.getElementById("snap").textContent = text;
