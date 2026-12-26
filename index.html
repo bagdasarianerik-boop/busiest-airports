@@ -73,11 +73,19 @@
   .pill.normal { color: var(--ok); border-color: var(--ok); background: rgba(61, 190, 122, 0.14); }
   .sq { color: var(--peak); font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 600; letter-spacing: 0.08em; }
   .where { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
-  .search { display: flex; gap: 8px; margin-bottom: 8px; }
+  .search { position: relative; display: flex; gap: 8px; margin-bottom: 8px; }
+  .suggest { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; right: 0; max-height: 292px; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45); }
+  .suggest[hidden] { display: none; }
+  .suggest button { display: grid; grid-template-columns: 104px minmax(0, 1fr) 64px 48px; column-gap: 10px; align-items: center; width: 100%; height: 36px; padding: 0 12px; border: 0; border-radius: 0; border-top: 1px solid var(--line); background: transparent; color: var(--fg); font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: left; cursor: pointer; }
+  .suggest button:first-child { border-top: 0; }
+  .suggest button:hover, .suggest button.active { background: #262a33; }
+  .suggest .flt { font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.04em; }
+  .suggest .port, .suggest .kind { color: var(--muted); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
+  .suggest .more { padding: 8px 12px; color: var(--muted); font-size: 12px; }
   .search input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 14px; }
   .search input:focus { outline: 1px solid var(--amber); border-color: var(--amber); }
-  .search button { height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--amber); color: var(--bg); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
-  .search button:disabled { opacity: 0.6; }
+  .search > button { height: 44px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--amber); color: var(--bg); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+  .search > button:disabled { opacity: 0.6; }
   .search-note { margin: 0 0 14px; color: var(--muted); font-size: 12px; }
   .hits { margin-bottom: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .hit { display: grid; grid-template-columns: 118px minmax(0, 1.1fr) minmax(0, 1.3fr) 96px minmax(0, 1.4fr) 48px; column-gap: 12px; align-items: center; min-height: 44px; padding: 8px 16px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 400; }
@@ -179,8 +187,9 @@
     <button type="button" class="refresh" id="refresh">Refresh</button>
   </div>
   <form class="search" id="search">
-    <input id="q" placeholder="UA799, United, ORD, or 7700" aria-label="Search flights" maxlength="40">
+    <input id="q" placeholder="UA799, United, ORD, or 7700" aria-label="Search flights" maxlength="40" autocomplete="off">
     <button type="submit" id="go">Search</button>
+    <div class="suggest" id="suggest" hidden></div>
   </form>
   <p class="search-note" id="snote">Flight number, airline, airport, or an emergency squawk: 7700, 7600, 7500. Click a result for the aircraft.</p>
   <section class="hits" id="hits" hidden></section>
@@ -382,17 +391,11 @@ function planeCard(h){
     : "No engine or seat figures for this type.";
   return photo + '<div><h3>'+esc(title)+'</h3>'+(who?'<p class="meta-line">'+esc(who)+'</p>':'')+'<dl class="facts">'+facts+'</dl><p class="fine">'+fine+'</p></div>';
 }
-document.getElementById("search").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const query = document.getElementById("q").value.trim();
-  const note = document.getElementById("snote");
-  const box = document.getElementById("hits");
-  const button = document.getElementById("go");
-  if (query.length < 2) { note.textContent = "Type at least 2 characters."; box.hidden = true; return; }
+function matchFlights(query){
   const em = emergencyCode(query);
   const wanted = asCallsign(query);
   const q = query.toUpperCase();
-  const hits = (em ? EMERGENCIES.filter((p) => em === "all" || p.squawk === em) : FLIGHTS.filter((p) => {
+  return (em ? EMERGENCIES.filter((p) => em === "all" || p.squawk === em) : FLIGHTS.filter((p) => {
     const flight = p.flight.toUpperCase();
     const port = AIRPORTS.find((a) => a.code === p.airport);
     const airline = (AIRLINES[flight.slice(0,3)] || AIRLINES[flight.slice(0,2)] || "").toUpperCase();
@@ -409,6 +412,33 @@ document.getElementById("search").addEventListener("submit", async (event) => {
     const bh = b.alt === "ground" ? 0 : b.alt;
     return bh - ah;
   });
+}
+function hideSuggest(){
+  const box = document.getElementById("suggest");
+  box.hidden = true;
+  box.innerHTML = "";
+}
+function showSuggest(query){
+  const box = document.getElementById("suggest");
+  if (query.trim().length < 2) { hideSuggest(); return; }
+  const hits = matchFlights(query.trim());
+  if (!hits.length) { hideSuggest(); return; }
+  const shown = hits.slice(0, 8);
+  box.innerHTML = shown.map((p) => {
+    const flight = p.flight.toUpperCase();
+    const airline = AIRLINES[flight.slice(0,3)] || AIRLINES[flight.slice(0,2)] || (p.squawk ? "Squawk " + p.squawk : "");
+    return '<button type="button" data-flight="'+esc(p.flight)+'"><span class="flt">'+esc(p.flight)+'</span><span>'+esc(airline)+'</span><span class="kind">'+esc(p.type || "")+'</span><span class="port">'+esc(p.airport || p.squawk || "")+'</span></button>';
+  }).join("") + (hits.length > shown.length ? '<p class="more">'+(hits.length - shown.length)+' more. Press search for the full list.</p>' : "");
+  box.hidden = false;
+}
+async function runSearch(query){
+  hideSuggest();
+  const note = document.getElementById("snote");
+  const box = document.getElementById("hits");
+  const button = document.getElementById("go");
+  if (query.length < 2) { note.textContent = "Type at least 2 characters."; box.hidden = true; return; }
+  const em = emergencyCode(query);
+  const hits = matchFlights(query);
   if (!hits.length) {
     note.textContent = em
       ? (em === "all" ? "No aircraft squawking 7700, 7600, or 7500 on this snapshot." : "No aircraft squawking " + em + " on this snapshot.")
@@ -432,7 +462,7 @@ document.getElementById("search").addEventListener("submit", async (event) => {
   button.textContent = "Search";
   note.textContent = em
     ? shown.length + " aircraft squawking " + (em === "all" ? "an emergency code" : em) + ", worldwide, on this snapshot"
-    : (shown.length === hits.length ? hits.length+" flight"+(hits.length===1?"":"s") : shown.length+" of "+hits.length+" flights") + " on this snapshot";
+    : (shown.length === hits.length ? hits.length+" flight"+(hits.length===1?"":"s") : shown.length+" of "+hits.length+" flights") + " on this snapshot. Click a row for the aircraft.";
   box.hidden = false;
   box.innerHTML = hitTable(rows);
   box.querySelectorAll(".hit[data-i]").forEach((row) => {
@@ -447,6 +477,28 @@ document.getElementById("search").addEventListener("submit", async (event) => {
       }
     });
   });
+}
+document.getElementById("search").addEventListener("submit", (event) => {
+  event.preventDefault();
+  runSearch(document.getElementById("q").value.trim());
+});
+document.getElementById("q").addEventListener("input", (event) => {
+  showSuggest(event.target.value);
+});
+document.getElementById("suggest").addEventListener("mousedown", (event) => {
+  event.preventDefault();
+});
+document.getElementById("suggest").addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  document.getElementById("q").value = button.dataset.flight;
+  runSearch(button.dataset.flight);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") hideSuggest();
+});
+document.addEventListener("click", (event) => {
+  if (!event.target.closest(".search")) hideSuggest();
 });
 document.getElementById("hits").addEventListener("error", (event) => {
   const img = event.target;
